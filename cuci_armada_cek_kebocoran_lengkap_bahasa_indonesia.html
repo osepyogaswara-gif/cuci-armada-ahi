@@ -1,0 +1,2362 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuci Armada &amp; Cek Kebocoran - HUB AHI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Pesan Peringatan Jika Terjadi Kendala Render -->
+  <div id="appFallbackAlert" class="hidden bg-amber-50 border-b border-amber-300 text-amber-950 px-4 py-2.5 text-xs">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <span><strong>Info Tampilan:</strong> Pastikan file ini dibuka sebagai halaman web (<code>.html</code>) di browser, bukan dibuka sebagai script/JSON mentah.</span>
+      <button type="button" onclick="renderAll()" class="px-2.5 py-1 rounded-md bg-amber-900 text-white font-bold cursor-pointer self-start sm:self-auto">
+        Muat Ulang Tampilan
+      </button>
+    </div>
+  </div>
+
+  <!-- Bilah Navigasi & Periode -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-inner shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+                CUCI ARMADA &amp; CEK KEBOCORAN
+              </h1>
+              <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                HUB AHI
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">
+              Pengisian Bulanan, Kolase Dokumentasi Cuci Besar, Cek Kebocoran &amp; Report Operasional
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+            <label for="periodMonth" class="text-slate-400 mr-1.5 font-medium">Bulan:</label>
+            <select id="periodMonth" class="bg-transparent text-white font-semibold focus:outline-none cursor-pointer">
+              <option value="2026-10">Oktober 2026</option>
+              <option value="2026-11">November 2026</option>
+              <option value="2026-12" selected>Desember 2026</option>
+              <option value="2027-01">Januari 2027</option>
+            </select>
+          </div>
+
+          <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm cursor-pointer">
+            Export CSV
+          </button>
+
+          <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            Export JSON
+          </button>
+
+          <button id="btnResetSeed" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/90 hover:bg-rose-600 text-white transition shadow-sm cursor-pointer">
+            Reset Data Awal
+          </button>
+
+          <button id="btnToggleSheetSync" type="button" onclick="toggleSheetSyncPanel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm cursor-pointer">
+            Sync Google Sheet
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel Sinkronisasi Google Spreadsheet -->
+      <div id="sheetSyncPanel" class="hidden mt-3 p-3.5 rounded-xl bg-slate-800/95 border border-indigo-500/40 text-xs space-y-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <div class="font-bold text-indigo-300">
+            Sinkronisasi Otomatis ke Google Spreadsheet (via Web App Google Apps Script)
+          </div>
+          <span id="sheetSyncStatusText" class="text-[11px] font-mono text-slate-300">Belum disinkronkan</span>
+        </div>
+        <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+          <input id="gasWebhookUrlInput" type="url" placeholder="Tempelkan URL Web App Google Apps Script (https://script.google.com/macros/s/.../exec)" class="flex-1 bg-slate-900 border border-slate-700 focus:border-indigo-400 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none" />
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="saveGasWebhookUrl()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white cursor-pointer whitespace-nowrap">
+              Simpan URL
+            </button>
+            <button type="button" id="btnSendToGoogleSheet" onclick="sendPeriodDataToGoogleSheet()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer whitespace-nowrap">
+              Kirim Data Bulan Ini
+            </button>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          Setiap perubahan data akan otomatis tersimpan di browser dan tersinkron ke Google Spreadsheet jika URL Web App sudah disimpan.
+        </p>
+      </div>
+
+      <!-- Bilah Hari H Operasional -->
+      <div class="mt-2.5 pt-2.5 border-t border-slate-800/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-blue-600/20 text-blue-300 border border-blue-500/30 font-bold">
+            HARI H OPERASIONAL
+          </span>
+          <label for="globalHariHSelect" class="text-slate-300 font-medium">Batas Hari H:</label>
+          <select id="globalHariHSelect" class="bg-slate-800 border border-slate-700 text-white font-bold rounded-lg px-2.5 py-1 focus:outline-none cursor-pointer">
+            <option value="1">Tanggal 1 (SL)</option>
+            <option value="2">Tanggal 2 (RB)</option>
+            <option value="3">Tanggal 3 (KM)</option>
+            <option value="4">Tanggal 4 (JM)</option>
+            <option value="5">Tanggal 5 (SB)</option>
+            <option value="6">Tanggal 6 (MG)</option>
+            <option value="7">Tanggal 7 (SN)</option>
+            <option value="8">Tanggal 8 (SL)</option>
+            <option value="9">Tanggal 9 (RB)</option>
+            <option value="10">Tanggal 10 (KM)</option>
+            <option value="11">Tanggal 11 (JM)</option>
+            <option value="12">Tanggal 12 (SB)</option>
+            <option value="13">Tanggal 13 (MG)</option>
+            <option value="14">Tanggal 14 (SN)</option>
+            <option value="15">Tanggal 15 (SL)</option>
+            <option value="16">Tanggal 16 (RB)</option>
+            <option value="17">Tanggal 17 (KM)</option>
+            <option value="18">Tanggal 18 (JM)</option>
+            <option value="19">Tanggal 19 (SB)</option>
+            <option value="20">Tanggal 20 (MG)</option>
+            <option value="21">Tanggal 21 (SN)</option>
+            <option value="22">Tanggal 22 (SL)</option>
+            <option value="23">Tanggal 23 (RB)</option>
+            <option value="24">Tanggal 24 (KM)</option>
+            <option value="25">Tanggal 25 (JM)</option>
+            <option value="26">Tanggal 26 (SB)</option>
+            <option value="27">Tanggal 27 (MG)</option>
+            <option value="28">Tanggal 28 (SN)</option>
+            <option value="29">Tanggal 29 (SL)</option>
+            <option value="30">Tanggal 30 (RB)</option>
+            <option value="31">Tanggal 31 (KM)</option>
+          </select>
+          <span class="text-slate-400">
+            • GC Harian s.d. Hari H • Cuci Besar <strong class="text-emerald-300">1x/bulan/armada</strong> • Cek Bocor <strong class="text-indigo-300">2x/bulan/armada</strong>
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="globalHariHBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 font-mono text-[11px] text-emerald-300 font-semibold"></span>
+        </div>
+      </div>
+
+      <!-- Tab Navigasi Utama -->
+      <nav aria-label="Navigasi Utama" class="mt-3 flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1">
+        <button type="button" data-tab="summary" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer">
+          1. Report Summary
+        </button>
+        <button type="button" data-tab="input" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer">
+          2. Pengisian Bulanan
+        </button>
+        <button type="button" data-tab="schedule" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer">
+          3. Jadwal Harian
+        </button>
+        <button type="button" data-tab="hubs" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer">
+          4. Detail Per HUB &amp; Vendor
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+    <section id="kpiStrip" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5"></section>
+    <section id="view-summary" class="tab-view space-y-5"></section>
+    <section id="view-input" class="tab-view space-y-6 hidden"></section>
+    <section id="view-schedule" class="tab-view space-y-6 hidden"></section>
+    <section id="view-hubs" class="tab-view space-y-5 hidden"></section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>
+        Sistem Monitoring <strong class="text-slate-700">Cuci Armada &amp; Cek Kebocoran HUB AHI</strong> • Periode: <strong id="footerPeriodLabel" class="text-slate-700">Desember 2026</strong>
+      </div>
+      <div>
+        Data tersimpan otomatis di browser (<code class="text-slate-700">localStorage</code>) • 18 HUB Operasional
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal Kolase Foto Cuci Armada -->
+  <div id="collageModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full my-auto overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-start justify-between gap-3">
+        <div>
+          <h3 id="collageModalTitle" class="text-sm sm:text-base font-extrabold">Kolase Dokumentasi Cuci Armada</h3>
+          <p id="collageModalSub" class="text-xs text-slate-300 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeCollageModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">
+          Tutup ✕
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 max-h-[82vh] overflow-y-auto custom-scrollbar">
+        <div id="collageSlotsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="text-xs font-extrabold text-slate-800">Pratinjau Kolase Otomatis</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="generateAutoCollageCanvas()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
+                Buat Kolase Otomatis
+              </button>
+              <button type="button" onclick="downloadCurrentCollage()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+                Unduh Kolase (.JPG)
+              </button>
+              <button type="button" onclick="saveCollageToEntry()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer">
+                Simpan Kolase
+              </button>
+            </div>
+          </div>
+          <div id="collageOutputPreview" class="bg-white rounded-xl border border-slate-200 p-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Lightbox Dokumentasi -->
+  <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeLightboxModal()">
+    <div class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+        <span id="lightboxCaption" class="text-xs sm:text-sm font-bold">Pratinjau Dokumentasi</span>
+        <button type="button" onclick="closeLightboxModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">
+          Tutup ✕
+        </button>
+      </div>
+      <div class="p-4 bg-slate-100 flex items-center justify-center">
+        <img id="lightboxImg" src="" alt="Pratinjau Gambar" class="max-h-[75vh] w-auto rounded-xl shadow-md" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifikasi Toast -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    const MONTH_NAMES_ID = {
+      '2026-10': 'Oktober 2026',
+      '2026-11': 'November 2026',
+      '2026-12': 'Desember 2026',
+      '2027-01': 'Januari 2027',
+    };
+
+    const WEEKS_META = [
+      { id: 'W1', label: 'WEEK I', range: '1 - 6 DESEMBER', days: [1, 2, 3, 4, 5, 6] },
+      { id: 'W2', label: 'WEEK II', range: '7 - 13 DESEMBER', days: [7, 8, 9, 10, 11, 12, 13] },
+      { id: 'W3', label: 'WEEK III', range: '14 - 20 DESEMBER', days: [14, 15, 16, 17, 18, 19, 20] },
+      { id: 'W4', label: 'WEEK IV', range: '21 - 27 DESEMBER', days: [21, 22, 23, 24, 25, 26, 27] },
+      { id: 'W5', label: 'WEEK V', range: '28 - 31 DESEMBER', days: [28, 29, 30, 31] },
+    ];
+
+    const DAY_CODES_DEC_2026 = [
+      'SL', 'RB', 'KM', 'JM', 'SB', 'MG',
+      'SN', 'SL', 'RB', 'KM', 'JM', 'SB', 'MG',
+      'SN', 'SL', 'RB', 'KM', 'JM', 'SB', 'MG',
+      'SN', 'SL', 'RB', 'KM', 'JM', 'SB', 'MG',
+      'SN', 'SL', 'RB', 'KM',
+    ];
+
+    const SEED_HUBS = [
+      {
+        id: 'HUB-01', no: 1, name: 'HUB AHI ALAM SUTERA', shortCode: 'ALAM SUTERA',
+        vendorName: 'AZKO EXP GRAHA RAYA', vendorAddress: 'Jl. Boulevard Graha Raya No.1, Pd. Jagung Tim., Kec. Serpong Utara, Kota Tangerang Selatan',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 8,
+        vehicles: [
+          { code: 'TA01', nopol: 'A8515VC', type: 'CDE', year: 2025 },
+          { code: 'TA02', nopol: 'A8606ZF', type: 'CDE', year: 2010 },
+          { code: 'TA04', nopol: 'A8153ZH', type: 'MINI VAN BOX', year: 2019 },
+          { code: 'TA05', nopol: 'B9708SCE', type: 'MINI VAN BOX', year: 2016 },
+          { code: 'TA06', nopol: 'A8638ZF', type: 'MINI VAN BOX', year: 2019 },
+          { code: 'TA07', nopol: 'A8498ZH', type: 'CDE', year: 2019 },
+          { code: 'TA03', nopol: 'A8523VC', type: 'CDE LONG CHASSIS', year: 2010 },
+          { code: 'TA13', nopol: 'A8025ZC', type: 'MINI VAN BOX', year: 2010 },
+        ],
+      },
+      {
+        id: 'HUB-02', no: 2, name: 'HUB AHI MALL ARTHA GADING', shortCode: 'MAG',
+        vendorName: 'RATNA JAYA MOTOR / Pelangi Steam', vendorAddress: 'Jl. Raya Plumpang Semper No. 2 / Jl. Rajawali Selatan Raya No.75, Pademangan, Jakarta Utara',
+        priceMiniVan: 60000, priceCde: 70000, summaryAssetCount: 5,
+        vehicles: [
+          { code: 'UA01', nopol: 'A8126ZF', type: 'MINI VAN BOX', year: 2018 },
+          { code: 'UA02', nopol: 'A8718VB', type: 'CDE LONG CHASSIS', year: 2024 },
+          { code: 'UA03', nopol: 'A8727ZX', type: 'MINI VAN BOX', year: 2013 },
+          { code: 'UA04', nopol: 'A8799XZ', type: 'PICKUP', year: 2017 },
+          { code: 'UA05', nopol: 'A8421ZH', type: 'MINI VAN BOX', year: 2019 },
+          { code: 'UA06', nopol: 'B9381SCG', type: 'MINI VAN BOX', year: 2018 },
+        ],
+      },
+      {
+        id: 'HUB-03', no: 3, name: 'HUB AHI BINTARO', shortCode: 'BINTARO',
+        vendorName: 'AREMA CARWASH BINTARO', vendorAddress: 'Jalan Pondok Pucung Raya Pd Pucung Kec Pd Aren',
+        priceMiniVan: 40000, priceCde: 75000, summaryAssetCount: 4,
+        vehicles: [
+          { code: 'BA03', nopol: 'A8154ZH', type: 'MINI VAN BOX', year: 2019 },
+          { code: 'BA05', nopol: 'B9328D', type: 'MINI VAN BOX', year: 2016 },
+          { code: 'DA02', nopol: 'A8882ZX', type: 'MINI VAN BOX', year: 2011 },
+          { code: 'BA07', nopol: 'A8501ZH', type: 'CDE', year: 2015 },
+        ],
+      },
+      {
+        id: 'HUB-04', no: 4, name: 'HUB AHI PURI', shortCode: 'PURI',
+        vendorName: 'MR Head Office', vendorAddress: 'Jl Puri Kencana No. 1 Kembangan Selatan Jakarta Barat',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 8,
+        vehicles: [
+          { code: 'PA01', nopol: 'A8127ZF', type: 'MINI VAN BOX', year: 2020 },
+          { code: 'PA02', nopol: 'A8415VC', type: 'MINI VAN BOX', year: 2020 },
+          { code: 'PA03', nopol: 'B9486SCE', type: 'MINI VAN BOX', year: 2018 },
+          { code: 'PA04', nopol: 'A8962ZY', type: 'CDE', year: 2012 },
+          { code: 'PA05', nopol: 'A8601ZM', type: 'MINI VAN BOX', year: 2012 },
+          { code: 'PA06', nopol: 'A8274ZY', type: 'CDE', year: 2012 },
+          { code: 'PA07', nopol: 'A8075VC', type: 'CDE', year: 2025 },
+          { code: 'PA08', nopol: 'A8824XA', type: 'MINI VAN BOX', year: 2014 },
+        ],
+      },
+      {
+        id: 'HUB-05', no: 5, name: 'HUB AHI GANDARIA', shortCode: 'GANDARIA',
+        vendorName: 'RENDY CARWASH', vendorAddress: 'Jl. Ciputat Raya No.11B 13, Kby. Lama Sel., Kec. Kby. Lama, Kota Jakarta Selatan',
+        priceMiniVan: 50000, priceCde: 80000, summaryAssetCount: 6,
+        vehicles: [
+          { code: 'GE01', nopol: 'A8419ZH', type: 'MINI VAN BOX', year: 2019 },
+          { code: 'GE02', nopol: 'A8498ZF', type: 'MINI VAN BOX', year: 2019 },
+          { code: 'GE05', nopol: 'B9803SCF', type: 'CDE LC', year: 2018 },
+          { code: 'GE03', nopol: 'A8436ZH', type: 'MINI VAN BOX', year: 2019 },
+          { code: 'GE09', nopol: 'A8564VC', type: 'CDE LC', year: 2025 },
+          { code: 'GE04', nopol: 'A8423ZH', type: 'MINI VAN BOX', year: 2019 },
+        ],
+      },
+      {
+        id: 'HUB-06', no: 6, name: 'HUB AHI DEPOK', shortCode: 'DEPOK',
+        vendorName: 'AZKO DEPOK MARGONDA', vendorAddress: 'Jl. Margonda No.166, RT.3/RW.8, Kemiri Muka',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 3,
+        vehicles: [
+          { code: 'DA04', nopol: 'A8297ZY', type: 'CDE', year: 2012 },
+          { code: 'DA05', nopol: 'B9351SCG', type: 'MINI VAN BOX', year: 2018 },
+          { code: 'DA01', nopol: 'A8077ZC', type: 'MINI VAN BOX', year: 2017 },
+        ],
+      },
+      {
+        id: 'HUB-07', no: 7, name: 'HUB AHI CIBUBUR', shortCode: 'CIBUBUR',
+        vendorName: 'AZKO Cibubur Times Square', vendorAddress: 'Cibubur Time Square, Jl. Transyogi Blok A1, Jatikarya, Kec. Jatisampurna, Kota Bekasi',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 4,
+        vehicles: [
+          { code: 'CBU01', nopol: 'A8483ZH', type: 'CDE LONG CHASSIS', year: 2012 },
+          { code: 'CBU02', nopol: 'B9304SCE', type: 'MINI VAN BOX', year: 2016 },
+          { code: 'CBU03', nopol: 'A8472ZE', type: 'MINI VAN BOX', year: 2018 },
+          { code: 'CBU04', nopol: 'B9321SCE', type: 'MINI VAN BOX', year: 2016 },
+        ],
+      },
+      {
+        id: 'HUB-08', no: 8, name: 'HUB AHI TERASUTERA', shortCode: 'TERASUTERA',
+        vendorName: 'AZKO TERASUTRA BOGOR', vendorAddress: 'Jl. Raya Pajajaran No.121, Baranangsiang, Kec. Bogor Tim., Kota Bogor',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 4,
+        vehicles: [
+          { code: 'TB02', nopol: 'A8915WX', type: 'MINI VAN BOX', year: 2013 },
+          { code: 'TB01', nopol: 'F8966BF', type: 'CDE', year: 2010 },
+          { code: 'TB03', nopol: 'A8026ZC', type: 'MINI VAN BOX', year: 2017 },
+          { code: 'TB04', nopol: 'A8187ZV', type: 'CDE', year: 2020 },
+        ],
+      },
+      {
+        id: 'HUB-09', no: 9, name: 'HUB AHI KOTA KASABLANKA', shortCode: 'KOKAS',
+        vendorName: 'MR Head Office / MR Cikarang', vendorAddress: 'Jl Puri Kencana No. 1 Kembangan Selatan / Pasirsari Cikarang Selatan Bekasi',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 4,
+        vehicles: [
+          { code: 'KA13', nopol: 'A8876ZF', type: 'CDE', year: 2019 },
+          { code: 'KA03', nopol: 'B9126SCB', type: 'MINI VAN BOX', year: 2016 },
+          { code: 'KA05', nopol: 'A8627ZE', type: 'MINI VAN BOX', year: 2018 },
+          { code: 'KA06', nopol: 'A8477ZD', type: 'MINI VAN BOX', year: 2017 },
+        ],
+      },
+      {
+        id: 'HUB-10', no: 10, name: 'HUB AHI AHMAD YANI BEKASI', shortCode: 'AYB BEKASI',
+        vendorName: 'AZKO LIVING PLAZA AHMAD YANI BEKASI', vendorAddress: 'Jl. Ahmad Yani No.9, Pekayon Jaya, Kec. Bekasi Sel., Kota Bekasi',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 5,
+        vehicles: [
+          { code: 'AY02', nopol: 'A8205VX', type: 'MINI VAN BOX', year: 2013 },
+          { code: 'AY03', nopol: 'A8480ZH', type: 'CDE', year: 2012 },
+          { code: 'AY04', nopol: 'A8542ZE', type: 'MINI VAN BOX', year: 2018 },
+          { code: 'AY05', nopol: 'A8471ZE', type: 'MINI VAN BOX', year: 2018 },
+          { code: 'AY06', nopol: 'A8565VC', type: 'CDE LONG CHASSIS', year: 2025 },
+        ],
+      },
+      {
+        id: 'HUB-11', no: 11, name: 'HUB AHI PALEMBANG', shortCode: 'PALEMBANG',
+        vendorName: 'Vendor Lokal Palembang', vendorAddress: 'Hub AHI Palembang',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 3,
+        vehicles: [
+          { code: 'PM01', nopol: 'BG8871IH', type: 'MINI VAN BOX', year: 2019 },
+          { code: 'PM02', nopol: 'BG8598IH', type: 'PICKUP', year: 2018 },
+          { code: 'PM04', nopol: 'BG8541IH', type: 'PICKUP', year: 2018 },
+        ],
+      },
+      {
+        id: 'HUB-12', no: 12, name: 'HUB AHI BDG IBCC', shortCode: 'BDG IBCC',
+        vendorName: 'DJ Works', vendorAddress: 'Jl. Laswi No.105, Samoja, Kec. Batununggal, Kota Bandung, Jawa Barat',
+        priceMiniVan: 75000, priceCde: 85000, summaryAssetCount: 4,
+        vehicles: [
+          { code: 'BCC01', nopol: 'D8702FC', type: 'MINI VAN BOX', year: 2015 },
+          { code: 'BCC03', nopol: 'B9643SCE', type: 'MINI VAN BOX', year: 2016 },
+          { code: 'BCC06', nopol: 'A8873ZX', type: 'MINI VAN BOX', year: 2018 },
+          { code: 'BCC04', nopol: 'A8707ZE', type: 'CDE LONG CHASSIS', year: 2018 },
+        ],
+      },
+      {
+        id: 'HUB-13', no: 13, name: 'HUB AHI BDG PASKAL', shortCode: 'BDG PASKAL',
+        vendorName: 'DJ Works', vendorAddress: 'Jl. Laswi No.105, Samoja, Kec. Batununggal, Kota Bandung, Jawa Barat',
+        priceMiniVan: 75000, priceCde: 85000, summaryAssetCount: 3,
+        vehicles: [
+          { code: 'PAS03', nopol: 'A8325VX', type: 'CDE LONG CHASSIS', year: 2013 },
+          { code: 'PAS01', nopol: 'A8304XY', type: 'MINI VAN BOX', year: 2015 },
+          { code: 'PAS02', nopol: 'A8821XA', type: 'MINI VAN BOX', year: 2014 },
+        ],
+      },
+      {
+        id: 'HUB-14', no: 14, name: 'HUB AHI JOGJA', shortCode: 'JOGJA',
+        vendorName: 'A551 AZKO Urip Sumoharjo', vendorAddress: 'Jl. Urip Sumoharjo No 127 Klitren, Yogyakarta',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 3,
+        vehicles: [
+          { code: 'YK03', nopol: 'A8406ZF', type: 'CDE LONG CHASSIS', year: 2019 },
+          { code: 'YK01', nopol: 'AB8380PH', type: 'MINI VAN BOX', year: 2019 },
+          { code: 'YK02', nopol: 'AB8685NH', type: 'MINI VAN BOX', year: 2017 },
+        ],
+      },
+      {
+        id: 'HUB-15', no: 15, name: 'HUB AHI SEMARANG', shortCode: 'SEMARANG',
+        vendorName: 'A454 AZKO Siliwangi Semarang', vendorAddress: 'Jl. Jendral Sudirman No 247-249 Semarang',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 3,
+        vehicles: [
+          { code: 'SM01', nopol: 'A8191ZV', type: 'CDE', year: 2020 },
+          { code: 'SM02', nopol: 'H1868YH', type: 'MINI VAN BOX', year: 2019 },
+          { code: 'SM05', nopol: 'H9628NA', type: 'MINI VAN BOX', year: 2016 },
+        ],
+      },
+      {
+        id: 'HUB-16', no: 16, name: 'HUB AHI MALANG', shortCode: 'MALANG',
+        vendorName: 'A604 AZKO LIVING PLAZA SAWOJAJAR', vendorAddress: 'Jl. Danau Toba No.1 Sawojajar, Kedungkandang, Kota Malang',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 3,
+        vehicles: [
+          { code: 'MA03', nopol: 'N8560BH', type: 'CDE LONG CHASSIS', year: 2013 },
+          { code: 'MA01', nopol: 'N8272BH', type: 'MINI VAN BOX', year: 2018 },
+          { code: 'MA02', nopol: 'N8166BG', type: 'MINI VAN BOX', year: 2018 },
+        ],
+      },
+      {
+        id: 'HUB-17', no: 17, name: 'HUB AHI KUTA', shortCode: 'KUTA BALI',
+        vendorName: 'AZKO CENTRAL PARK KUTA', vendorAddress: 'Jl Patih Jelantik No 15 Kel Abian Base Kec Kuta Kab Badung Bali',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 4,
+        vehicles: [
+          { code: 'B03', nopol: 'DK8388DL', type: 'MINI VAN BOX', year: 2013 },
+          { code: 'B05', nopol: 'DK8549CQ', type: 'MINI VAN BOX', year: 2021 },
+          { code: 'B04', nopol: 'A8437VX', type: 'MINI VAN BOX', year: 2013 },
+          { code: 'A315-1', nopol: 'A8492XZ', type: 'CDE', year: 2015 },
+        ],
+      },
+      {
+        id: 'HUB-18', no: 18, name: 'HUB AHI DENPASAR', shortCode: 'DENPASAR BALI',
+        vendorName: 'HUB DENPASAR', vendorAddress: 'Jalan Raya Sempidi No.19 Mengwi Kabupaten Badung',
+        priceMiniVan: 0, priceCde: 0, summaryAssetCount: 2,
+        vehicles: [
+          { code: 'B06', nopol: 'A8342WX', type: 'MINI VAN BOX', year: 2014 },
+          { code: 'B01', nopol: 'DK8011DF', type: 'MINI VAN BOX', year: 2017 },
+        ],
+      },
+    ];
+
+    const PAID_VENDOR_KEYWORDS = ['MOTOR', 'STEAM', 'CARWASH', 'DJ WORKS', 'BANTENG', 'KANCIL'];
+    const STORAGE_KEY = 'AHI_CUCI_ARMADA_STORE_V1';
+    const GAS_URL_STORAGE_KEY = 'AHI_CUCI_ARMADA_GAS_WEBHOOK_URL';
+
+    let inputFilterState = { hubId: 'ALL', weekId: 'ALL', searchQuery: '' };
+    let scheduleHubFilter = 'ALL';
+    let detailSelectedHubId = 'HUB-01';
+    let autoSyncTimer = null;
+    let collageDraftState = {
+      hubId: 'HUB-01',
+      vehicleCode: 'TA01',
+      weekId: 'W1',
+      slots: { before: '', process: '', after: '', receipt: '' },
+      generatedCollage: '',
+    };
+    let leakPhotoDraft = '';
+
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toastBox');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.className = `fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg transition-all duration-200 max-w-sm ${
+        isError
+          ? 'bg-rose-700 text-white border border-rose-500'
+          : 'bg-slate-900 text-white border border-slate-700'
+      }`;
+      toast.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function isPaidVendorHub(hub) {
+      if (!hub) return false;
+      const vName = (hub.vendorName || '').toUpperCase();
+      if (vName === 'MR HEAD OFFICE') return false;
+      return PAID_VENDOR_KEYWORDS.some((kw) => vName.includes(kw)) || Number(hub.priceMiniVan || 0) > 0;
+    }
+
+    function estimateWashPrice(hub, vehicleType) {
+      if (!hub || !isPaidVendorHub(hub)) return 0;
+      const t = String(vehicleType || '').toUpperCase();
+      if (t.includes('CDE') || t.includes('BANTENG') || t.includes('TRUK')) {
+        return Number(hub.priceCde || hub.priceMiniVan || 0);
+      }
+      return Number(hub.priceMiniVan || hub.priceCde || 0);
+    }
+
+    function getVehicleMonthlyWashInfo(washEntries, hubId, vehicleCode) {
+      let doneCount = 0;
+      let doneEntry = null;
+      let anyEntry = null;
+      let totalCost = 0;
+
+      WEEKS_META.forEach((wk) => {
+        const entry = washEntries[`${hubId}|${vehicleCode}|${wk.id}`];
+        if (entry) {
+          if (!anyEntry) anyEntry = entry;
+          if (entry.done) {
+            doneCount += 1;
+            if (!doneEntry) doneEntry = entry;
+            totalCost += Number(entry.cost || 0);
+          }
+        }
+      });
+
+      const activeEntry = doneEntry || anyEntry || null;
+      const photos = activeEntry?.photos || {};
+      return {
+        doneCount,
+        completedOnce: doneCount >= 1,
+        activeEntry,
+        photos,
+        hasCollage: Boolean(photos.collage),
+        totalCost,
+      };
+    }
+
+    function getVehicleMonthlyLeakInfo(leakChecks, hubId, vehicleCode) {
+      const unitRecords = (leakChecks || []).filter(
+        (l) => l.hubId === hubId && l.vehicleCode === vehicleCode
+      );
+      const count = unitRecords.length;
+      const target = 2;
+      return {
+        count,
+        target,
+        completedTwice: count >= target,
+        records: unitRecords,
+      };
+    }
+
+    function buildSeedForPeriod(periodKey) {
+      const washEntries = {};
+      const dailyGcEntries = {};
+
+      SEED_HUBS.forEach((hub) => {
+        hub.vehicles.forEach((veh, idx) => {
+          const defaultWeekIdx = idx % WEEKS_META.length;
+          WEEKS_META.forEach((wk, wIdx) => {
+            const key = `${hub.id}|${veh.code}|${wk.id}`;
+            washEntries[key] = {
+              scheduled: wIdx === defaultWeekIdx,
+              done: false,
+              date: `${periodKey}-${String(wk.days[0]).padStart(2, '0')}`,
+              vendorOrLocation: hub.vendorName,
+              cost: estimateWashPrice(hub, veh.type),
+              notes: '',
+              photos: { before: '', process: '', after: '', receipt: '', collage: '' },
+            };
+          });
+
+          dailyGcEntries[`${hub.id}|${veh.code}|1`] = {
+            hubId: hub.id,
+            vehicleCode: veh.code,
+            day: 1,
+            done: true,
+            checkedAt: '07:30',
+          };
+        });
+      });
+
+      const leakChecks = [
+        {
+          id: 'SEED-L-01',
+          hubId: 'HUB-03',
+          bulan: MONTH_NAMES_ID[periodKey] || 'Desember 2026',
+          date: `${periodKey}-04`,
+          vehicleCode: 'BA07',
+          nopol: 'A8501ZH',
+          vehicleType: 'CDE',
+          status: 'Tidak Bocor',
+          photoUrl: '',
+          notes: 'TIDAK BOCOR',
+          followUp: '-',
+          fuStatus: 'Selesai',
+        },
+        {
+          id: 'SEED-L-02',
+          hubId: 'HUB-03',
+          bulan: MONTH_NAMES_ID[periodKey] || 'Desember 2026',
+          date: `${periodKey}-12`,
+          vehicleCode: 'BA03',
+          nopol: 'A8154ZH',
+          vehicleType: 'MINI VAN BOX',
+          status: 'Tidak Bocor',
+          photoUrl: '',
+          notes: 'TIDAK BOCOR',
+          followUp: '-',
+          fuStatus: 'Selesai',
+        },
+      ];
+
+      return { washEntries, dailyGcEntries, leakChecks };
+    }
+
+    function createDefaultStore() {
+      const periods = {};
+      Object.keys(MONTH_NAMES_ID).forEach((pKey) => {
+        periods[pKey] = buildSeedForPeriod(pKey);
+      });
+      return {
+        activeTab: 'summary',
+        activePeriod: '2026-12',
+        selectedHariH: 1,
+        periods,
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultStore();
+        const parsed = JSON.parse(raw);
+        const fallback = createDefaultStore();
+        const mergedPeriods = { ...fallback.periods };
+        if (parsed && typeof parsed.periods === 'object') {
+          Object.keys(mergedPeriods).forEach((pKey) => {
+            if (parsed.periods[pKey]) {
+              mergedPeriods[pKey] = {
+                washEntries: parsed.periods[pKey].washEntries || fallback.periods[pKey].washEntries,
+                dailyGcEntries: parsed.periods[pKey].dailyGcEntries || fallback.periods[pKey].dailyGcEntries,
+                leakChecks: Array.isArray(parsed.periods[pKey].leakChecks)
+                  ? parsed.periods[pKey].leakChecks
+                  : fallback.periods[pKey].leakChecks,
+              };
+            }
+          });
+        }
+        return {
+          activeTab: parsed.activeTab || 'summary',
+          activePeriod: mergedPeriods[parsed.activePeriod] ? parsed.activePeriod : '2026-12',
+          selectedHariH: Math.min(31, Math.max(1, Number(parsed.selectedHariH || 1))),
+          periods: mergedPeriods,
+        };
+      } catch (err) {
+        console.error('Gagal memuat state:', err);
+        return createDefaultStore();
+      }
+    }
+
+    function saveStore(stateObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+        scheduleAutoSyncToGoogleSheet();
+      } catch (err) {
+        console.error('Gagal menyimpan state:', err);
+        showToast('Penyimpanan lokal penuh atau diblokir browser.', true);
+      }
+    }
+
+    let appState = loadStore();
+
+    function getCurrentPeriodData() {
+      if (!appState.periods[appState.activePeriod]) {
+        appState.periods[appState.activePeriod] = buildSeedForPeriod(appState.activePeriod);
+      }
+      return appState.periods[appState.activePeriod];
+    }
+
+    function getWeekIdForDay(dayNum) {
+      const d = Number(dayNum || 1);
+      const found = WEEKS_META.find((wk) => wk.days.includes(d));
+      return found ? found.id : 'W1';
+    }
+
+    function computePeriodAnalytics() {
+      const pData = getCurrentPeriodData();
+      const washEntries = pData.washEntries || {};
+      const dailyGcEntries = pData.dailyGcEntries || {};
+      const leakChecks = pData.leakChecks || [];
+      const hariH = Math.min(31, Math.max(1, Number(appState.selectedHariH || 1)));
+
+      const washTotals = {
+        sched: 0,
+        actual: 0,
+        weeks: { W1: { sched: 0, actual: 0 }, W2: { sched: 0, actual: 0 }, W3: { sched: 0, actual: 0 }, W4: { sched: 0, actual: 0 }, W5: { sched: 0, actual: 0 } },
+      };
+
+      const leakTotals = {
+        sched: 0,
+        actual: 0,
+        weeks: { W1: { sched: 0, actual: 0 }, W2: { sched: 0, actual: 0 }, W3: { sched: 0, actual: 0 }, W4: { sched: 0, actual: 0 }, W5: { sched: 0, actual: 0 } },
+      };
+
+      const gcTotals = { checked: 0, target: 0, todayChecked: 0 };
+      let totalSummaryAssets = 0;
+      let totalSeedUnits = 0;
+      let totalWashCost = 0;
+
+      const hubRows = SEED_HUBS.map((hub) => {
+        const unitCount = hub.vehicles.length;
+        const assetCount = typeof hub.summaryAssetCount === 'number' ? hub.summaryAssetCount : unitCount;
+        totalSummaryAssets += assetCount;
+        totalSeedUnits += unitCount;
+
+        const totalWashSched = unitCount;
+        let totalWashActual = 0;
+        let hubWashCost = 0;
+        const washWeeks = { W1: { sched: 0, actual: 0 }, W2: { sched: 0, actual: 0 }, W3: { sched: 0, actual: 0 }, W4: { sched: 0, actual: 0 }, W5: { sched: 0, actual: 0 } };
+
+        hub.vehicles.forEach((veh, idx) => {
+          const defaultWk = WEEKS_META[idx % WEEKS_META.length];
+          washWeeks[defaultWk.id].sched += 1;
+          washTotals.weeks[defaultWk.id].sched += 1;
+
+          let unitDoneCount = 0;
+          WEEKS_META.forEach((wk) => {
+            const entry = washEntries[`${hub.id}|${veh.code}|${wk.id}`];
+            if (entry && entry.done) {
+              unitDoneCount += 1;
+              washWeeks[wk.id].actual += 1;
+              washTotals.weeks[wk.id].actual += 1;
+              hubWashCost += Number(entry.cost || 0);
+            }
+          });
+          totalWashActual += Math.min(1, unitDoneCount);
+        });
+
+        totalWashCost += hubWashCost;
+        washTotals.sched += totalWashSched;
+        washTotals.actual += totalWashActual;
+
+        const totalLeakSched = unitCount * 2;
+        let totalLeakActual = 0;
+        const leakWeeks = { W1: { sched: 0, actual: 0 }, W2: { sched: 0, actual: 0 }, W3: { sched: 0, actual: 0 }, W4: { sched: 0, actual: 0 }, W5: { sched: 0, actual: 0 } };
+
+        hub.vehicles.forEach((_, idx) => {
+          const w1Meta = WEEKS_META[idx % WEEKS_META.length];
+          const w2Meta = WEEKS_META[(idx + 2) % WEEKS_META.length];
+          leakWeeks[w1Meta.id].sched += 1;
+          leakWeeks[w2Meta.id].sched += 1;
+          leakTotals.weeks[w1Meta.id].sched += 1;
+          leakTotals.weeks[w2Meta.id].sched += 1;
+        });
+
+        hub.vehicles.forEach((veh) => {
+          const vLeak = getVehicleMonthlyLeakInfo(leakChecks, hub.id, veh.code);
+          totalLeakActual += Math.min(2, vLeak.count);
+          vLeak.records.slice(0, 2).forEach((rec) => {
+            const dayPart = Number(String(rec.date || '').split('-')[2] || 1);
+            const wkId = getWeekIdForDay(dayPart);
+            if (leakWeeks[wkId]) {
+              leakWeeks[wkId].actual += 1;
+              leakTotals.weeks[wkId].actual += 1;
+            }
+          });
+        });
+
+        leakTotals.sched += totalLeakSched;
+        leakTotals.actual += totalLeakActual;
+
+        let gcCheckedUpToHariH = 0;
+        let gcTodayChecked = 0;
+        const gcTargetUpToHariH = unitCount * hariH;
+
+        hub.vehicles.forEach((veh) => {
+          for (let d = 1; d <= hariH; d += 1) {
+            if (dailyGcEntries[`${hub.id}|${veh.code}|${d}`]?.done) {
+              gcCheckedUpToHariH += 1;
+              if (d === hariH) gcTodayChecked += 1;
+            }
+          }
+        });
+
+        gcTotals.checked += gcCheckedUpToHariH;
+        gcTotals.target += gcTargetUpToHariH;
+        gcTotals.todayChecked += gcTodayChecked;
+
+        const washPct = totalWashSched > 0 ? (totalWashActual / totalWashSched) * 100 : 0;
+        const leakPct = totalLeakSched > 0 ? (totalLeakActual / totalLeakSched) * 100 : 0;
+        const gcHariHPct = gcTargetUpToHariH > 0 ? (gcCheckedUpToHariH / gcTargetUpToHariH) * 100 : 0;
+        const combinedSched = totalWashSched + totalLeakSched;
+        const combinedActual = totalWashActual + totalLeakActual;
+        const combinedProgressPct = combinedSched > 0 ? (combinedActual / combinedSched) * 100 : 0;
+
+        return {
+          hub, unitCount, assetCount,
+          totalWashSched, totalWashActual, washPct, washWeeks, hubWashCost,
+          totalLeakSched, totalLeakActual, leakPct, leakWeeks,
+          gcCheckedUpToHariH, gcTargetUpToHariH, gcHariHPct, gcTodayChecked,
+          combinedProgressPct,
+        };
+      });
+
+      const overallWashPct = washTotals.sched > 0 ? (washTotals.actual / washTotals.sched) * 100 : 0;
+      const overallLeakPct = leakTotals.sched > 0 ? (leakTotals.actual / leakTotals.sched) * 100 : 0;
+      const overallGcHariHPct = gcTotals.target > 0 ? (gcTotals.checked / gcTotals.target) * 100 : 0;
+      const combinedTotals = { sched: washTotals.sched + leakTotals.sched, actual: washTotals.actual + leakTotals.actual };
+      const overallCombinedPct = combinedTotals.sched > 0 ? (combinedTotals.actual / combinedTotals.sched) * 100 : 0;
+      const avgCombinedPct = hubRows.length > 0 ? hubRows.reduce((a, r) => a + r.combinedProgressPct, 0) / hubRows.length : 0;
+
+      const hubCount = SEED_HUBS.length || 1;
+      const washAverages = {
+        pct: hubRows.reduce((a, r) => a + r.washPct, 0) / hubCount,
+        sched: washTotals.sched / hubCount,
+        actual: washTotals.actual / hubCount,
+        weeks: {},
+      };
+      WEEKS_META.forEach((wk) => {
+        washAverages.weeks[wk.id] = {
+          sched: (washTotals.weeks[wk.id]?.sched || 0) / hubCount,
+          actual: (washTotals.weeks[wk.id]?.actual || 0) / hubCount,
+        };
+      });
+
+      return {
+        hariH, hubRows, totalSummaryAssets, totalSeedUnits, totalWashCost,
+        washTotals, washAverages, overallWashPct,
+        leakTotals, overallLeakPct, bocorDetectedTotal: leakChecks.filter((l) => l.status === 'Bocor').length,
+        gcTotals, overallGcHariHPct, combinedTotals, overallCombinedPct, avgCombinedPct,
+      };
+    }
+
+    function renderKpiStrip(analytics) {
+      const kpiEl = document.getElementById('kpiStrip');
+      if (!kpiEl) return;
+      kpiEl.innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Cuci Besar (1x/Bln)</div>
+          <div class="text-xl font-extrabold text-slate-900 mt-1 font-mono">${analytics.washTotals.actual} <span class="text-xs font-semibold text-slate-400">/ ${analytics.washTotals.sched}</span></div>
+          <div class="text-[11px] font-semibold text-emerald-700 mt-0.5">Pencapaian ${analytics.overallWashPct.toFixed(1)}% • ${formatRupiah(analytics.totalWashCost)}</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Cek Kebocoran (2x/Bln)</div>
+          <div class="text-xl font-extrabold text-slate-900 mt-1 font-mono">${analytics.leakTotals.actual} <span class="text-xs font-semibold text-slate-400">/ ${analytics.leakTotals.sched}</span></div>
+          <div class="text-[11px] font-semibold text-indigo-700 mt-0.5">Pencapaian ${analytics.overallLeakPct.toFixed(1)}% • Bocor: ${analytics.bocorDetectedTotal}</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">GC Harian s.d. Tgl ${analytics.hariH}</div>
+          <div class="text-xl font-extrabold text-slate-900 mt-1 font-mono">${analytics.gcTotals.checked} <span class="text-xs font-semibold text-slate-400">/ ${analytics.gcTotals.target}</span></div>
+          <div class="text-[11px] font-semibold text-cyan-700 mt-0.5">Tercapai ${analytics.overallGcHariHPct.toFixed(1)}% • Hari H: ${analytics.gcTotals.todayChecked} unit</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Progres Bulanan Gabungan</div>
+          <div class="text-xl font-extrabold text-blue-900 mt-1 font-mono">${analytics.overallCombinedPct.toFixed(1)}%</div>
+          <div class="text-[11px] font-semibold text-slate-600 mt-0.5">${analytics.combinedTotals.actual} / ${analytics.combinedTotals.sched} item • ${SEED_HUBS.length} HUB</div>
+        </div>
+      `;
+    }
+
+    function renderSummaryTab(analytics) {
+      const container = document.getElementById('view-summary');
+      if (!container) return;
+      const periodLabel = MONTH_NAMES_ID[appState.activePeriod] || appState.activePeriod;
+
+      const progressRowsHtml = analytics.hubRows.map((r) => {
+        const pct = r.combinedProgressPct;
+        const barColor = pct >= 80 ? 'bg-emerald-500' : pct >= 40 ? 'bg-blue-500' : 'bg-amber-500';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2.5 py-2 text-center font-mono text-xs text-slate-500 border border-slate-200">${r.hub.no}</td>
+            <td class="px-3 py-2 text-xs font-bold text-slate-900 border border-slate-200 whitespace-nowrap">${escapeHtml(r.hub.name)}</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs font-semibold text-slate-700 border border-slate-200">${r.unitCount} unit</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs text-emerald-800 border border-slate-200">${r.totalWashActual}/${r.totalWashSched} (${r.washPct.toFixed(0)}%)</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs text-indigo-800 border border-slate-200">${r.totalLeakActual}/${r.totalLeakSched} (${r.leakPct.toFixed(0)}%)</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs text-cyan-800 border border-slate-200">${r.gcCheckedUpToHariH}/${r.gcTargetUpToHariH} (${r.gcHariHPct.toFixed(0)}%)</td>
+            <td class="px-3 py-2 border border-slate-200 min-w-[170px]">
+              <div class="flex items-center justify-between text-[11px] font-bold text-slate-800 mb-1">
+                <span>Progres Bulanan</span>
+                <span class="font-mono">${pct.toFixed(1)}%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="${barColor} h-full rounded-full transition-all duration-300" style="width:${Math.min(100, pct).toFixed(1)}%"></div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const washSummaryRowsHtml = analytics.hubRows.map((r) => {
+        const wkCells = WEEKS_META.map((wk) => {
+          const w = r.washWeeks[wk.id] || { sched: 0, actual: 0 };
+          return `
+            <td class="px-2 py-2 text-center font-mono text-xs border border-slate-200">${w.sched}</td>
+            <td class="px-2 py-2 text-center font-mono text-xs font-bold ${w.actual > 0 ? 'text-emerald-700 bg-emerald-50/50' : 'text-slate-600'} border border-slate-200">${w.actual}</td>
+          `;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2 py-2 text-center font-mono text-xs text-slate-500 border border-slate-200">${r.hub.no}</td>
+            <td class="px-3 py-2 text-xs font-semibold text-slate-900 border border-slate-200 whitespace-nowrap">${escapeHtml(r.hub.name)}</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs font-bold text-slate-800 border border-slate-200">${r.assetCount}</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs font-extrabold text-blue-800 border border-slate-200">${r.washPct.toFixed(0)}%</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs border border-slate-200">${r.totalWashSched}</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs font-bold text-emerald-700 border border-slate-200">${r.totalWashActual}</td>
+            ${wkCells}
+          </tr>
+        `;
+      }).join('');
+
+      const leakSummaryRowsHtml = analytics.hubRows.map((r) => {
+        const wkCells = WEEKS_META.map((wk) => {
+          const w = r.leakWeeks[wk.id] || { sched: 0, actual: 0 };
+          return `
+            <td class="px-2 py-2 text-center font-mono text-xs border border-slate-200">${w.sched}</td>
+            <td class="px-2 py-2 text-center font-mono text-xs font-bold ${w.actual > 0 ? 'text-indigo-700 bg-indigo-50/50' : 'text-slate-600'} border border-slate-200">${w.actual}</td>
+          `;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2 py-2 text-center font-mono text-xs text-slate-500 border border-slate-200">${r.hub.no}</td>
+            <td class="px-3 py-2 text-xs font-semibold text-slate-900 border border-slate-200 whitespace-nowrap">${escapeHtml(r.hub.name)}</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs font-bold text-slate-800 border border-slate-200">${r.unitCount}</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs font-extrabold text-indigo-800 border border-slate-200">${r.leakPct.toFixed(0)}%</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs border border-slate-200">${r.totalLeakSched}</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs font-bold text-indigo-700 border border-slate-200">${r.totalLeakActual}</td>
+            ${wkCells}
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Persentase Proses Pengerjaan per HUB — ${escapeHtml(periodLabel)}</h2>
+              <p class="text-xs text-slate-500">Gabungan Cuci Besar (<strong>1x/bulan/armada</strong>) + Cek Kebocoran (<strong>2x/bulan/armada</strong>), serta indikator GC Harian s.d. Tanggal ${analytics.hariH}.</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-900 border border-blue-200">
+              Rata-rata HUB: ${analytics.avgCombinedPct.toFixed(1)}%
+            </span>
+          </div>
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full border-collapse text-xs">
+              <thead class="bg-slate-900 text-white">
+                <tr>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">NO</th>
+                  <th class="px-3 py-2 text-left border border-slate-700">HUB</th>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">ARMADA</th>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">CUCI BESAR (1X/BLN)</th>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">CEK BOCOR (2X/BLN)</th>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">GC S.D. TGL ${analytics.hariH}</th>
+                  <th class="px-3 py-2 text-left border border-slate-700">PERSENTASE PROSES</th>
+                </tr>
+              </thead>
+              <tbody>${progressRowsHtml}</tbody>
+              <tfoot class="bg-slate-100 font-bold text-slate-900">
+                <tr>
+                  <td colspan="2" class="px-3 py-2 border border-slate-300">TOTAL KESELURUHAN</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.totalSeedUnits}</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.washTotals.actual}/${analytics.washTotals.sched} (${analytics.overallWashPct.toFixed(1)}%)</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.leakTotals.actual}/${analytics.leakTotals.sched} (${analytics.overallLeakPct.toFixed(1)}%)</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.gcTotals.checked}/${analytics.gcTotals.target} (${analytics.overallGcHariHPct.toFixed(1)}%)</td>
+                  <td class="px-3 py-2 font-mono border border-slate-300">${analytics.overallCombinedPct.toFixed(1)}% (${analytics.combinedTotals.actual}/${analytics.combinedTotals.sched})</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-slate-50">
+            <h3 class="text-sm font-bold text-slate-900">REPORT CUCI ARMADA HUB AHI — ${escapeHtml(periodLabel.toUpperCase())} (TARGET 1X / BULAN / ARMADA)</h3>
+          </div>
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full border-collapse text-xs">
+              <thead class="bg-slate-900 text-white">
+                <tr>
+                  <th rowspan="2" class="px-2 py-2 text-center border border-slate-700">NO</th>
+                  <th rowspan="2" class="px-3 py-2 text-left border border-slate-700">HUB</th>
+                  <th rowspan="2" class="px-2.5 py-2 text-center border border-slate-700">ASSET</th>
+                  <th rowspan="2" class="px-2.5 py-2 text-center border border-slate-700">% PENGERJAAN</th>
+                  <th colspan="2" class="px-2 py-1.5 text-center border border-slate-700">SUMMARY CUCI ARMADA</th>
+                  ${WEEKS_META.map((w) => `<th colspan="2" class="px-2 py-1.5 text-center border border-slate-700">${w.label} (${w.range})</th>`).join('')}
+                </tr>
+                <tr>
+                  <th class="px-2 py-1 text-center border border-slate-700 bg-slate-800">SCHEDULE</th>
+                  <th class="px-2 py-1 text-center border border-slate-700 bg-slate-800">ACTUAL</th>
+                  ${WEEKS_META.map(() => `<th class="px-2 py-1 text-center border border-slate-700 bg-slate-800">SCHED</th><th class="px-2 py-1 text-center border border-slate-700 bg-slate-800">ACT</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>${washSummaryRowsHtml}</tbody>
+              <tfoot class="bg-slate-100 font-bold text-slate-900">
+                <tr>
+                  <td colspan="2" class="px-3 py-2 border border-slate-300">TOTAL</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.totalSummaryAssets}</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.overallWashPct.toFixed(0)}%</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.washTotals.sched}</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.washTotals.actual}</td>
+                  ${WEEKS_META.map((wk) => `<td class="px-2 py-2 text-center font-mono border border-slate-300">${analytics.washTotals.weeks[wk.id]?.sched ?? 0}</td><td class="px-2 py-2 text-center font-mono border border-slate-300">${analytics.washTotals.weeks[wk.id]?.actual ?? 0}</td>`).join('')}
+                </tr>
+                <tr class="bg-slate-50 text-slate-700">
+                  <td colspan="2" class="px-3 py-2 border border-slate-300">AVERAGE</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${(analytics.totalSummaryAssets / SEED_HUBS.length).toFixed(1)}</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.washAverages.pct.toFixed(0)}%</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.washAverages.sched.toFixed(1)}</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.washAverages.actual.toFixed(1)}</td>
+                  ${WEEKS_META.map((wk) => `<td class="px-2 py-2 text-center font-mono border border-slate-300">${(analytics.washAverages.weeks[wk.id]?.sched ?? 0).toFixed(1)}</td><td class="px-2 py-2 text-center font-mono border border-slate-300">${(analytics.washAverages.weeks[wk.id]?.actual ?? 0).toFixed(1)}</td>`).join('')}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-slate-50">
+            <h3 class="text-sm font-bold text-slate-900">REPORT KEBOCORAN ARMADA HUB AHI — ${escapeHtml(periodLabel.toUpperCase())} (TARGET 2X / BULAN / ARMADA)</h3>
+          </div>
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full border-collapse text-xs">
+              <thead class="bg-slate-900 text-white">
+                <tr>
+                  <th rowspan="2" class="px-2 py-2 text-center border border-slate-700">NO</th>
+                  <th rowspan="2" class="px-3 py-2 text-left border border-slate-700">HUB</th>
+                  <th rowspan="2" class="px-2.5 py-2 text-center border border-slate-700">UNIT</th>
+                  <th rowspan="2" class="px-2.5 py-2 text-center border border-slate-700">% PENGERJAAN</th>
+                  <th colspan="2" class="px-2 py-1.5 text-center border border-slate-700">SUMMARY KEBOCORAN</th>
+                  ${WEEKS_META.map((w) => `<th colspan="2" class="px-2 py-1.5 text-center border border-slate-700">${w.label} (${w.range})</th>`).join('')}
+                </tr>
+                <tr>
+                  <th class="px-2 py-1 text-center border border-slate-700 bg-slate-800">SCHEDULE</th>
+                  <th class="px-2 py-1 text-center border border-slate-700 bg-slate-800">ACTUAL</th>
+                  ${WEEKS_META.map(() => `<th class="px-2 py-1 text-center border border-slate-700 bg-slate-800">SCHED</th><th class="px-2 py-1 text-center border border-slate-700 bg-slate-800">ACT</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>${leakSummaryRowsHtml}</tbody>
+              <tfoot class="bg-slate-100 font-bold text-slate-900">
+                <tr>
+                  <td colspan="2" class="px-3 py-2 border border-slate-300">TOTAL</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.totalSeedUnits}</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.overallLeakPct.toFixed(0)}%</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.leakTotals.sched}</td>
+                  <td class="px-2.5 py-2 text-center font-mono border border-slate-300">${analytics.leakTotals.actual}</td>
+                  ${WEEKS_META.map((wk) => `<td class="px-2 py-2 text-center font-mono border border-slate-300">${analytics.leakTotals.weeks[wk.id]?.sched ?? 0}</td><td class="px-2 py-2 text-center font-mono border border-slate-300">${analytics.leakTotals.weeks[wk.id]?.actual ?? 0}</td>`).join('')}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleWashDone(hubId, vehicleCode, weekId, isDone) {
+      const pData = getCurrentPeriodData();
+      const hub = SEED_HUBS.find((h) => h.id === hubId);
+      const veh = hub?.vehicles.find((v) => v.code === vehicleCode);
+      const wk = WEEKS_META.find((w) => w.id === weekId) || WEEKS_META[0];
+      const key = `${hubId}|${vehicleCode}|${weekId}`;
+      if (!pData.washEntries[key]) {
+        pData.washEntries[key] = {
+          scheduled: true, done: false,
+          date: `${appState.activePeriod}-${String(wk.days[0]).padStart(2, '0')}`,
+          vendorOrLocation: hub?.vendorName || '', cost: estimateWashPrice(hub, veh?.type),
+          notes: '', photos: { before: '', process: '', after: '', receipt: '', collage: '' },
+        };
+      }
+      pData.washEntries[key].done = Boolean(isDone);
+      saveStore(appState);
+      renderAll();
+      showToast(`Status cuci besar ${vehicleCode} diperbarui.`);
+    }
+
+    function updateWashField(hubId, vehicleCode, weekId, field, value) {
+      const pData = getCurrentPeriodData();
+      const hub = SEED_HUBS.find((h) => h.id === hubId);
+      const veh = hub?.vehicles.find((v) => v.code === vehicleCode);
+      const wk = WEEKS_META.find((w) => w.id === weekId) || WEEKS_META[0];
+      const key = `${hubId}|${vehicleCode}|${weekId}`;
+      if (!pData.washEntries[key]) {
+        pData.washEntries[key] = {
+          scheduled: true, done: false,
+          date: `${appState.activePeriod}-${String(wk.days[0]).padStart(2, '0')}`,
+          vendorOrLocation: hub?.vendorName || '', cost: estimateWashPrice(hub, veh?.type),
+          notes: '', photos: { before: '', process: '', after: '', receipt: '', collage: '' },
+        };
+      }
+      pData.washEntries[key][field] = value;
+      saveStore(appState);
+      renderAll();
+    }
+
+    function applyHubTariffToVisibleUnits() {
+      const pData = getCurrentPeriodData();
+      let updated = 0;
+      SEED_HUBS.forEach((hub) => {
+        if (inputFilterState.hubId !== 'ALL' && hub.id !== inputFilterState.hubId) return;
+        hub.vehicles.forEach((veh) => {
+          const price = estimateWashPrice(hub, veh.type);
+          WEEKS_META.forEach((wk) => {
+            const key = `${hub.id}|${veh.code}|${wk.id}`;
+            if (pData.washEntries[key]) {
+              pData.washEntries[key].cost = price;
+              updated += 1;
+            }
+          });
+        });
+      });
+      saveStore(appState);
+      renderAll();
+      showToast(`Tarif standar diterapkan ke ${updated} slot jadwal.`);
+    }
+
+    function resetVisibleWashDone() {
+      const pData = getCurrentPeriodData();
+      let cleared = 0;
+      SEED_HUBS.forEach((hub) => {
+        if (inputFilterState.hubId !== 'ALL' && hub.id !== inputFilterState.hubId) return;
+        hub.vehicles.forEach((veh) => {
+          WEEKS_META.forEach((wk) => {
+            const key = `${hub.id}|${veh.code}|${wk.id}`;
+            if (pData.washEntries[key]?.done) {
+              pData.washEntries[key].done = false;
+              cleared += 1;
+            }
+          });
+        });
+      });
+      saveStore(appState);
+      renderAll();
+      showToast(`${cleared} status selesai cuci besar dikosongkan.`);
+    }
+
+    function onLeakHubSelectChange(hubId) {
+      const hub = SEED_HUBS.find((h) => h.id === hubId) || SEED_HUBS[0];
+      const vehSelect = document.getElementById('leakVehicleSelect');
+      const nopolInput = document.getElementById('leakNopolInput');
+      const typeInput = document.getElementById('leakTypeInput');
+      if (!hub || !vehSelect) return;
+      vehSelect.innerHTML = hub.vehicles
+        .map((v) => `<option value="${escapeHtml(v.code)}">${escapeHtml(v.code)} — ${escapeHtml(v.nopol)} (${escapeHtml(v.type)})</option>`)
+        .join('');
+      const firstVeh = hub.vehicles[0];
+      if (firstVeh) {
+        if (nopolInput) nopolInput.value = firstVeh.nopol;
+        if (typeInput) typeInput.value = firstVeh.type;
+      }
+    }
+
+    function onLeakVehicleSelectChange() {
+      const hubId = document.getElementById('leakHubSelect')?.value;
+      const vehCode = document.getElementById('leakVehicleSelect')?.value;
+      const hub = SEED_HUBS.find((h) => h.id === hubId);
+      const veh = hub?.vehicles.find((v) => v.code === vehCode);
+      if (veh) {
+        const nopolInput = document.getElementById('leakNopolInput');
+        const typeInput = document.getElementById('leakTypeInput');
+        if (nopolInput) nopolInput.value = veh.nopol;
+        if (typeInput) typeInput.value = veh.type;
+      }
+    }
+
+    function handleLeakPhotoUpload(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 900;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          leakPhotoDraft = canvas.toDataURL('image/jpeg', 0.78);
+          const previewBox = document.getElementById('leakPhotoPreview');
+          if (previewBox) {
+            previewBox.innerHTML = `<img src="${leakPhotoDraft}" alt="Preview Cek Bocor" class="h-10 w-14 object-cover rounded border border-slate-300" />`;
+          }
+          showToast('Foto cek kebocoran siap dilampirkan.');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleAddLeakCheck(event) {
+      event.preventDefault();
+      const pData = getCurrentPeriodData();
+      const hubId = document.getElementById('leakHubSelect')?.value || 'HUB-01';
+      const vehCode = document.getElementById('leakVehicleSelect')?.value || 'TA01';
+      const dateVal = document.getElementById('leakDateInput')?.value || `${appState.activePeriod}-01`;
+      const nopolVal = (document.getElementById('leakNopolInput')?.value || '').trim().toUpperCase();
+      const typeVal = (document.getElementById('leakTypeInput')?.value || '').trim();
+      const statusVal = document.getElementById('leakStatusInput')?.value || 'Tidak Bocor';
+      const notesVal = (document.getElementById('leakNotesInput')?.value || '').trim();
+      const fuVal = (document.getElementById('leakFuInput')?.value || '').trim();
+      const fuStatusVal = document.getElementById('leakFuStatusInput')?.value || 'Selesai';
+
+      const newRecord = {
+        id: 'LEAK-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        hubId,
+        bulan: MONTH_NAMES_ID[appState.activePeriod] || appState.activePeriod,
+        date: dateVal,
+        vehicleCode: vehCode,
+        nopol: nopolVal || vehCode,
+        vehicleType: typeVal || 'ARMADA',
+        status: statusVal,
+        photoUrl: leakPhotoDraft || '',
+        notes: notesVal || (statusVal === 'Bocor' ? 'Terdeteksi kebocoran' : 'TIDAK BOCOR'),
+        followUp: fuVal || '-',
+        fuStatus: fuStatusVal,
+      };
+
+      pData.leakChecks.unshift(newRecord);
+      leakPhotoDraft = '';
+      const fileInput = document.getElementById('leakPhotoFile');
+      if (fileInput) fileInput.value = '';
+      const previewBox = document.getElementById('leakPhotoPreview');
+      if (previewBox) previewBox.innerHTML = '';
+
+      saveStore(appState);
+      renderAll();
+      showToast(`Log cek kebocoran ${newRecord.nopol} (${newRecord.status}) disimpan.`);
+    }
+
+    function deleteLeakRecord(recordId) {
+      const pData = getCurrentPeriodData();
+      pData.leakChecks = (pData.leakChecks || []).filter((item) => item.id !== recordId);
+      saveStore(appState);
+      renderAll();
+      showToast('Data pengecekan kebocoran dihapus.');
+    }
+
+    function renderInputTab() {
+      const container = document.getElementById('view-input');
+      if (!container) return;
+
+      const pData = getCurrentPeriodData();
+      const washEntries = pData.washEntries || {};
+      const leakChecks = pData.leakChecks || [];
+      const periodLabel = MONTH_NAMES_ID[appState.activePeriod] || appState.activePeriod;
+
+      const q = (inputFilterState.searchQuery || '').trim().toLowerCase();
+      const filteredUnits = [];
+      SEED_HUBS.forEach((hub) => {
+        if (inputFilterState.hubId !== 'ALL' && hub.id !== inputFilterState.hubId) return;
+        hub.vehicles.forEach((veh) => {
+          const matchSearch = !q
+            || hub.name.toLowerCase().includes(q)
+            || veh.code.toLowerCase().includes(q)
+            || veh.nopol.toLowerCase().includes(q)
+            || veh.type.toLowerCase().includes(q);
+          if (matchSearch) filteredUnits.push({ hub, veh });
+        });
+      });
+
+      const washRowsHtml = filteredUnits.map(({ hub, veh }, idx) => {
+        const vWash = getVehicleMonthlyWashInfo(washEntries, hub.id, veh.code);
+        const targetWeekId = inputFilterState.weekId !== 'ALL'
+          ? inputFilterState.weekId
+          : (WEEKS_META[idx % WEEKS_META.length]?.id || 'W1');
+        const doneWeekLabel = WEEKS_META.find((w) => washEntries[`${hub.id}|${veh.code}|${w.id}`]?.done)?.id || targetWeekId;
+        const entry = washEntries[`${hub.id}|${veh.code}|${doneWeekLabel}`] || {
+          done: false,
+          date: `${appState.activePeriod}-01`,
+          cost: estimateWashPrice(hub, veh.type),
+        };
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2 py-2 text-center font-mono text-xs text-slate-500 border border-slate-200">${idx + 1}</td>
+            <td class="px-2.5 py-2 text-xs font-semibold text-slate-800 border border-slate-200 whitespace-nowrap">${escapeHtml(hub.name)}</td>
+            <td class="px-2 py-2 font-mono text-xs font-bold text-blue-900 border border-slate-200">${escapeHtml(veh.code)}</td>
+            <td class="px-2 py-2 font-mono text-xs font-bold text-slate-900 border border-slate-200">${escapeHtml(veh.nopol)}</td>
+            <td class="px-2 py-2 text-xs text-slate-600 border border-slate-200">${escapeHtml(veh.type)}</td>
+            <td class="px-2 py-2 text-center border border-slate-200">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${vWash.completedOnce ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${Math.min(1, vWash.doneCount)}/1x Bulan
+              </span>
+            </td>
+            <td class="px-2 py-2 text-center border border-slate-200">
+              <input type="checkbox" ${vWash.completedOnce ? 'checked' : ''} onchange="toggleWashDone('${hub.id}', '${veh.code}', '${targetWeekId}', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer rounded" />
+            </td>
+            <td class="px-2 py-2 border border-slate-200">
+              <input type="date" value="${escapeHtml(entry.date || '')}" onchange="updateWashField('${hub.id}', '${veh.code}', '${doneWeekLabel}', 'date', this.value)" class="border border-slate-300 rounded-md px-1.5 py-1 text-xs font-mono text-slate-800 bg-white" />
+            </td>
+            <td class="px-2 py-2 border border-slate-200">
+              <input type="number" min="0" step="1000" value="${Number(entry.cost || 0)}" onchange="updateWashField('${hub.id}', '${veh.code}', '${doneWeekLabel}', 'cost', Number(this.value || 0))" class="w-24 border border-slate-300 rounded-md px-2 py-1 text-xs font-mono text-slate-800 bg-white" />
+            </td>
+            <td class="px-2 py-2 text-center border border-slate-200 whitespace-nowrap">
+              <button type="button" onclick="openCollageUploaderFor('${hub.id}', '${veh.code}', '${doneWeekLabel}')" class="px-2 py-1 rounded-lg text-[11px] font-bold ${vWash.hasCollage ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-blue-600 hover:bg-blue-500 text-white'} cursor-pointer transition">
+                ${vWash.hasCollage ? 'Kolase ✓' : 'Kolase Foto'}
+              </button>
+              ${vWash.hasCollage ? `<button type="button" onclick="openEvidenceModalForWash('${hub.id}', '${veh.code}', '${doneWeekLabel}')" class="ml-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Lihat</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const leakRowsHtml = leakChecks.map((rec, idx) => {
+        const hubObj = SEED_HUBS.find((h) => h.id === rec.hubId);
+        const isBocor = rec.status === 'Bocor';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2 py-2 text-center font-mono text-xs text-slate-500 border border-slate-200">${idx + 1}</td>
+            <td class="px-2.5 py-2 text-xs font-semibold text-slate-800 border border-slate-200 whitespace-nowrap">${escapeHtml(hubObj?.name || rec.hubId)}</td>
+            <td class="px-2 py-2 font-mono text-xs text-slate-700 border border-slate-200 whitespace-nowrap">${escapeHtml(rec.date || '-')}</td>
+            <td class="px-2 py-2 font-mono text-xs font-bold text-slate-900 border border-slate-200">${escapeHtml(rec.nopol || '-')}</td>
+            <td class="px-2 py-2 text-xs text-slate-700 border border-slate-200">${escapeHtml(rec.vehicleType || '-')}</td>
+            <td class="px-2 py-2 text-center border border-slate-200">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isBocor ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">
+                ${escapeHtml(rec.status || 'Tidak Bocor')}
+              </span>
+            </td>
+            <td class="px-2 py-2 text-center border border-slate-200">
+              ${rec.photoUrl
+                ? `<img src="${rec.photoUrl}" alt="Bukti Kebocoran" onclick="openLightboxModal('${rec.photoUrl}', 'Cek Kebocoran ${escapeHtml(rec.nopol)} (${escapeHtml(rec.date)})')" class="h-10 w-14 object-cover rounded border border-slate-300 mx-auto cursor-pointer" />`
+                : `<span class="text-[11px] text-slate-400">-</span>`}
+            </td>
+            <td class="px-2 py-2 text-xs text-slate-700 border border-slate-200">${escapeHtml(rec.notes || '-')}</td>
+            <td class="px-2 py-2 text-xs text-slate-700 border border-slate-200">${escapeHtml(rec.followUp || '-')} (${escapeHtml(rec.fuStatus || '-')})</td>
+            <td class="px-2 py-2 text-center border border-slate-200">
+              <button type="button" onclick="deleteLeakRecord('${escapeHtml(rec.id)}')" class="px-2 py-1 rounded-md text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const selectedLeakHub = SEED_HUBS.find((h) => h.id === (document.getElementById('leakHubSelect')?.value || 'HUB-01')) || SEED_HUBS[0];
+      const leakHubOptions = SEED_HUBS.map((h) => `<option value="${h.id}">${h.no}. ${escapeHtml(h.name)}</option>`).join('');
+      const leakVehOptions = selectedLeakHub.vehicles
+        .map((v) => `<option value="${escapeHtml(v.code)}">${escapeHtml(v.code)} — ${escapeHtml(v.nopol)} (${escapeHtml(v.type)})</option>`)
+        .join('');
+      const firstLeakVeh = selectedLeakHub.vehicles[0];
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-900">POINT A • BULANAN</span>
+              <h2 class="text-base font-extrabold text-slate-900 mt-1">Input Cuci Besar Bulanan (1x / Bulan / Armada) — ${escapeHtml(periodLabel)}</h2>
+              <p class="text-xs text-slate-500">Tandai selesai 1x per bulan untuk setiap armada dan unggah kolase foto (1. Before, 2. Proses, 3. After, 4. Struk Bayar).</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="applyHubTariffToVisibleUnits()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">Terapkan Tarif HUB</button>
+              <button type="button" onclick="resetVisibleWashDone()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">Reset Selesai Filter</button>
+            </div>
+          </div>
+
+          <div class="px-4 sm:px-6 py-3 border-b border-slate-200 bg-white grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Filter HUB</label>
+              <select onchange="inputFilterState.hubId = this.value; renderInputTab();" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+                <option value="ALL" ${inputFilterState.hubId === 'ALL' ? 'selected' : ''}>Semua HUB (${SEED_HUBS.length})</option>
+                ${SEED_HUBS.map((h) => `<option value="${h.id}" ${inputFilterState.hubId === h.id ? 'selected' : ''}>${h.no}. ${escapeHtml(h.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Periode Minggu</label>
+              <select onchange="inputFilterState.weekId = this.value; renderInputTab();" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+                <option value="ALL" ${inputFilterState.weekId === 'ALL' ? 'selected' : ''}>Semua Minggu (W1 - W5)</option>
+                ${WEEKS_META.map((w) => `<option value="${w.id}" ${inputFilterState.weekId === w.id ? 'selected' : ''}>${w.label} (${w.range})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Cari Kode / Nopol / Tipe</label>
+              <input type="text" value="${escapeHtml(inputFilterState.searchQuery)}" oninput="inputFilterState.searchQuery = this.value; renderInputTab();" placeholder="Contoh: TA01, A8515VC, CDE..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 bg-white" />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full border-collapse text-xs">
+              <thead class="bg-slate-900 text-white">
+                <tr>
+                  <th class="px-2 py-2 text-center border border-slate-700">NO</th>
+                  <th class="px-2.5 py-2 text-left border border-slate-700">HUB</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">KODE</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">NOPOL</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">TYPE</th>
+                  <th class="px-2 py-2 text-center border border-slate-700">KUOTA BULANAN</th>
+                  <th class="px-2 py-2 text-center border border-slate-700">SELESAI</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">TANGGAL</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">BIAYA (RP)</th>
+                  <th class="px-2 py-2 text-center border border-slate-700">KOLASE FOTO</th>
+                </tr>
+              </thead>
+              <tbody>${washRowsHtml || `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400 border border-slate-200">Tidak ada armada sesuai filter.</td></tr>`}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-900">POINT B • 2X / BULAN / ARMADA</span>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1">Input Pengecekan Kebocoran Armada — ${escapeHtml(periodLabel)}</h2>
+            <p class="text-xs text-slate-500">Setiap armada dijadwalkan cek kebocoran <strong>2 kali dalam sebulan</strong>, lengkap dengan unggah foto dokumentasi.</p>
+          </div>
+
+          <form onsubmit="handleAddLeakCheck(event)" class="p-4 sm:p-6 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">HUB</label>
+              <select id="leakHubSelect" onchange="onLeakHubSelectChange(this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">${leakHubOptions}</select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Armada (Kode &amp; Nopol)</label>
+              <select id="leakVehicleSelect" onchange="onLeakVehicleSelectChange()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">${leakVehOptions}</select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Pengecekan</label>
+              <input id="leakDateInput" type="date" value="${appState.activePeriod}-01" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono bg-white" required />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Status Kebocoran</label>
+              <select id="leakStatusInput" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
+                <option value="Tidak Bocor">Tidak Bocor</option>
+                <option value="Bocor">Bocor</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Nopol</label>
+              <input id="leakNopolInput" type="text" value="${escapeHtml(firstLeakVeh?.nopol || '')}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Jenis Kendaraan</label>
+              <input id="leakTypeInput" type="text" value="${escapeHtml(firstLeakVeh?.type || '')}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Keterangan / FU Jika Bocor</label>
+              <div class="flex gap-1.5">
+                <input id="leakNotesInput" type="text" placeholder="Keterangan" class="w-1/2 border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white" />
+                <input id="leakFuInput" type="text" placeholder="Tindak lanjut (FU)" class="w-1/2 border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Status FU &amp; Upload Foto</label>
+              <div class="flex items-center gap-1.5">
+                <select id="leakFuStatusInput" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white">
+                  <option value="Selesai">Selesai</option>
+                  <option value="Proses">Proses</option>
+                  <option value="Pending">Pending</option>
+                </select>
+                <label class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer whitespace-nowrap">
+                  Foto
+                  <input id="leakPhotoFile" type="file" accept="image/*" onchange="handleLeakPhotoUpload(this)" class="hidden" />
+                </label>
+                <div id="leakPhotoPreview"></div>
+              </div>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4 flex justify-end pt-1">
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs cursor-pointer transition">
+                + Simpan Log Pengecekan Kebocoran
+              </button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full border-collapse text-xs">
+              <thead class="bg-slate-900 text-white">
+                <tr>
+                  <th class="px-2 py-2 text-center border border-slate-700">NO</th>
+                  <th class="px-2.5 py-2 text-left border border-slate-700">HUB</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">TANGGAL</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">NOPOL</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">JENIS KENDARAAN</th>
+                  <th class="px-2 py-2 text-center border border-slate-700">STATUS</th>
+                  <th class="px-2 py-2 text-center border border-slate-700">FOTO</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">KETERANGAN</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">FU &amp; STATUS</th>
+                  <th class="px-2 py-2 text-center border border-slate-700">AKSI</th>
+                </tr>
+              </thead>
+              <tbody>${leakRowsHtml || `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400 border border-slate-200">Belum ada data pengecekan kebocoran.</td></tr>`}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleDailyGcCheck(hubId, vehicleCode, day, isChecked) {
+      const pData = getCurrentPeriodData();
+      const key = `${hubId}|${vehicleCode}|${day}`;
+      if (isChecked) {
+        pData.dailyGcEntries[key] = {
+          hubId, vehicleCode, day: Number(day), done: true,
+          checkedAt: new Date().toTimeString().slice(0, 5),
+        };
+      } else {
+        delete pData.dailyGcEntries[key];
+      }
+      saveStore(appState);
+      renderAll();
+    }
+
+    function onScheduleHubChange(hubId) {
+      scheduleHubFilter = hubId || 'ALL';
+      renderScheduleTab();
+    }
+
+    function onSelectedHariHChange(dayValue) {
+      appState.selectedHariH = Math.min(31, Math.max(1, Number(dayValue || 1)));
+      saveStore(appState);
+      renderAll();
+      showToast(`Batas Hari H diatur ke Tanggal ${appState.selectedHariH}.`);
+    }
+
+    function renderScheduleTab() {
+      const container = document.getElementById('view-schedule');
+      if (!container) return;
+
+      const pData = getCurrentPeriodData();
+      const dailyGcEntries = pData.dailyGcEntries || {};
+      const hariH = Math.min(31, Math.max(1, Number(appState.selectedHariH || 1)));
+      const hubsToShow = scheduleHubFilter === 'ALL' ? SEED_HUBS : SEED_HUBS.filter((h) => h.id === scheduleHubFilter);
+
+      const completedUpToHariH = [];
+      hubsToShow.forEach((hub) => {
+        hub.vehicles.forEach((veh) => {
+          const checkedDays = [];
+          for (let d = 1; d <= hariH; d += 1) {
+            if (dailyGcEntries[`${hub.id}|${veh.code}|${d}`]?.done) checkedDays.push(d);
+          }
+          if (checkedDays.length > 0) {
+            completedUpToHariH.push({ hub, veh, checkedDays });
+          }
+        });
+      });
+
+      const dayHeadersHtml = Array.from({ length: 31 }, (_, i) => i + 1).map((day) => {
+        const dayCode = DAY_CODES_DEC_2026[day - 1] || '';
+        const isHariH = day === hariH;
+        const isPastOrHariH = day <= hariH;
+        return `
+          <th onclick="onSelectedHariHChange(${day})" title="Klik untuk set Hari H ke Tanggal ${day}" class="px-1.5 py-1.5 text-center border border-slate-700 cursor-pointer select-none ${
+            isHariH ? 'bg-emerald-600 text-white' : isPastOrHariH ? 'bg-slate-800 text-blue-200 hover:bg-slate-700' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'
+          }">
+            <div class="font-mono text-[11px] font-bold">${day}</div>
+            <div class="text-[9px] opacity-80">${dayCode}</div>
+          </th>
+        `;
+      }).join('');
+
+      let rowCounter = 0;
+      const dailyRowsHtml = hubsToShow.map((hub) => hub.vehicles.map((veh) => {
+        rowCounter += 1;
+        const dayCellsHtml = Array.from({ length: 31 }, (_, i) => i + 1).map((day) => {
+          const checked = Boolean(dailyGcEntries[`${hub.id}|${veh.code}|${day}`]?.done);
+          const isHariH = day === hariH;
+          return `
+            <td class="px-1 py-1.5 text-center border border-slate-200 ${isHariH ? 'bg-emerald-50/70' : ''}">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleDailyGcCheck('${hub.id}', '${veh.code}', ${day}, this.checked)" class="w-3.5 h-3.5 accent-emerald-600 cursor-pointer rounded" />
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2 py-1.5 text-center font-mono text-xs text-slate-500 border border-slate-200">${rowCounter}</td>
+            <td class="px-2.5 py-1.5 text-xs font-semibold text-slate-800 border border-slate-200 whitespace-nowrap">${escapeHtml(hub.name)}</td>
+            <td class="px-2 py-1.5 font-mono text-xs font-bold text-blue-900 border border-slate-200">${escapeHtml(veh.code)}</td>
+            <td class="px-2 py-1.5 font-mono text-xs font-bold text-slate-900 border border-slate-200">${escapeHtml(veh.nopol)}</td>
+            <td class="px-2 py-1.5 text-xs text-slate-600 border border-slate-200 whitespace-nowrap">${escapeHtml(veh.type)}</td>
+            ${dayCellsHtml}
+          </tr>
+        `;
+      }).join('')).join('');
+
+      const listHariHRowsHtml = completedUpToHariH.map((item, idx) => {
+        const lastDay = item.checkedDays[item.checkedDays.length - 1];
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2.5 py-2 text-center font-mono text-xs text-slate-500 border border-slate-200">${idx + 1}</td>
+            <td class="px-3 py-2 text-xs font-semibold text-slate-800 border border-slate-200">${escapeHtml(item.hub.name)}</td>
+            <td class="px-2.5 py-2 font-mono text-xs font-bold text-blue-900 border border-slate-200">${escapeHtml(item.veh.code)}</td>
+            <td class="px-2.5 py-2 font-mono text-xs font-bold text-slate-900 border border-slate-200">${escapeHtml(item.veh.nopol)}</td>
+            <td class="px-2.5 py-2 text-xs text-slate-700 border border-slate-200">${escapeHtml(item.veh.type)}</td>
+            <td class="px-2.5 py-2 font-mono text-xs text-slate-700 border border-slate-200">${item.checkedDays.map((d) => `Tgl ${d}`).join(', ')}</td>
+            <td class="px-2.5 py-2 text-center border border-slate-200">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                Selesai s.d. Tgl ${lastDay} (${item.checkedDays.length}x)
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Schedule Cleaning Harian (Ceklis GC Harian Tgl 1 – 31)</h2>
+              <p class="text-xs text-slate-500">Centang kotak tanggal untuk menandai GC Harian telah dilakukan. Klik header tanggal untuk mengubah batas <strong>Hari H (saat ini: Tanggal ${hariH})</strong>.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-slate-600">Filter HUB:</label>
+              <select onchange="onScheduleHubChange(this.value)" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+                <option value="ALL" ${scheduleHubFilter === 'ALL' ? 'selected' : ''}>Semua HUB (${SEED_HUBS.length})</option>
+                ${SEED_HUBS.map((h) => `<option value="${h.id}" ${scheduleHubFilter === h.id ? 'selected' : ''}>${h.no}. ${escapeHtml(h.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full border-collapse text-xs">
+              <thead class="bg-slate-900 text-white">
+                <tr>
+                  <th class="px-2 py-2 text-center border border-slate-700">NO</th>
+                  <th class="px-2.5 py-2 text-left border border-slate-700">HUB</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">KODE</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">NOPOL</th>
+                  <th class="px-2 py-2 text-left border border-slate-700">TYPE</th>
+                  ${dayHeadersHtml}
+                </tr>
+              </thead>
+              <tbody>${dailyRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">List Armada yang Sudah Melakukan GC Harian Sampai Dengan Hari H (Tgl 1 – ${hariH})</h3>
+              <p class="text-xs text-slate-500">Menampilkan seluruh armada yang memiliki ceklis GC Harian pada rentang Tanggal 1 s.d. Tanggal ${hariH}.</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-200">
+              ${completedUpToHariH.length} Armada Selesai s.d. Tgl ${hariH}
+            </span>
+          </div>
+
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full border-collapse text-xs">
+              <thead class="bg-slate-900 text-white">
+                <tr>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">NO</th>
+                  <th class="px-3 py-2 text-left border border-slate-700">HUB</th>
+                  <th class="px-2.5 py-2 text-left border border-slate-700">KODE</th>
+                  <th class="px-2.5 py-2 text-left border border-slate-700">NOPOL</th>
+                  <th class="px-2.5 py-2 text-left border border-slate-700">TYPE</th>
+                  <th class="px-2.5 py-2 text-left border border-slate-700">TANGGAL TERCEKLIS</th>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">STATUS</th>
+                </tr>
+              </thead>
+              <tbody>${listHariHRowsHtml || `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 border border-slate-200">Belum ada armada yang diceklis sampai dengan Tanggal ${hariH}.</td></tr>`}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHubDetailTab(analytics) {
+      const container = document.getElementById('view-hubs');
+      if (!container) return;
+
+      const selectedHub = SEED_HUBS.find((h) => h.id === detailSelectedHubId) || SEED_HUBS[0];
+      detailSelectedHubId = selectedHub.id;
+      const pData = getCurrentPeriodData();
+      const washEntries = pData.washEntries || {};
+      const hubLeaks = (pData.leakChecks || []).filter((l) => l.hubId === selectedHub.id);
+      const hubStat = analytics.hubRows.find((r) => r.hub.id === selectedHub.id);
+
+      const hubButtonsHtml = SEED_HUBS.map((h) => {
+        const active = h.id === selectedHub.id;
+        return `
+          <button type="button" onclick="detailSelectedHubId='${h.id}'; renderAll();" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+            active ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+          }">
+            ${h.no}. ${escapeHtml(h.shortCode)}
+          </button>
+        `;
+      }).join('');
+
+      const unitRowsHtml = selectedHub.vehicles.map((veh, idx) => {
+        const vWash = getVehicleMonthlyWashInfo(washEntries, selectedHub.id, veh.code);
+        const vLeak = getVehicleMonthlyLeakInfo(hubLeaks, selectedHub.id, veh.code);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2.5 py-2 text-center font-mono text-xs text-slate-500 border border-slate-200">${idx + 1}</td>
+            <td class="px-2.5 py-2 font-mono text-xs font-bold text-blue-900 border border-slate-200">${escapeHtml(veh.code)}</td>
+            <td class="px-2.5 py-2 font-mono text-xs font-bold text-slate-900 border border-slate-200">${escapeHtml(veh.nopol)}</td>
+            <td class="px-2.5 py-2 text-xs text-slate-700 border border-slate-200">${escapeHtml(veh.type)}</td>
+            <td class="px-2.5 py-2 text-center font-mono text-xs text-slate-700 border border-slate-200">${veh.year}</td>
+            <td class="px-2.5 py-2 text-center border border-slate-200">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${vWash.completedOnce ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${Math.min(1, vWash.doneCount)}/1x Cuci
+              </span>
+            </td>
+            <td class="px-2.5 py-2 text-center border border-slate-200">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${vLeak.completedTwice ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}">
+                ${vLeak.count}/2x Cek
+              </span>
+            </td>
+            <td class="px-2.5 py-2 text-center border border-slate-200">
+              <button type="button" onclick="openCollageUploaderFor('${selectedHub.id}', '${veh.code}', 'W1')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">
+                ${vWash.hasCollage ? 'Lihat/Edit Kolase' : '+ Kolase Foto'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Pilih HUB (${SEED_HUBS.length} Lokasi)</div>
+          <div class="flex flex-wrap gap-1.5">${hubButtonsHtml}</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs">
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-4 border-b border-slate-200">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-900">HUB #${selectedHub.no}</span>
+              <h2 class="text-lg font-extrabold text-slate-900 mt-1">${escapeHtml(selectedHub.name)}</h2>
+              <p class="text-xs text-slate-600 mt-0.5"><strong>Vendor:</strong> ${escapeHtml(selectedHub.vendorName)}</p>
+              <p class="text-xs text-slate-500 mt-0.5"><strong>Alamat Vendor:</strong> ${escapeHtml(selectedHub.vendorAddress)}</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs min-w-[230px]">
+              <div class="font-bold text-slate-800 mb-1">Tarif &amp; Progres HUB</div>
+              <div class="text-slate-600">Mini Van / Kancil: <strong class="font-mono text-slate-900">${formatRupiah(selectedHub.priceMiniVan)}</strong></div>
+              <div class="text-slate-600">CDE / Banteng: <strong class="font-mono text-slate-900">${formatRupiah(selectedHub.priceCde)}</strong></div>
+              <div class="text-slate-600 mt-1">Progres Bulanan: <strong class="font-mono text-blue-800">${(hubStat?.combinedProgressPct || 0).toFixed(1)}%</strong></div>
+            </div>
+          </div>
+
+          <div class="mt-4 overflow-x-auto custom-scrollbar">
+            <table class="w-full border-collapse text-xs">
+              <thead class="bg-slate-900 text-white">
+                <tr>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">NO</th>
+                  <th class="px-2.5 py-2 text-left border border-slate-700">KODE</th>
+                  <th class="px-2.5 py-2 text-left border border-slate-700">NOPOL</th>
+                  <th class="px-2.5 py-2 text-left border border-slate-700">TYPE</th>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">TAHUN</th>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">CUCI BESAR</th>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">CEK BOCOR</th>
+                  <th class="px-2.5 py-2 text-center border border-slate-700">DOKUMENTASI</th>
+                </tr>
+              </thead>
+              <tbody>${unitRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openCollageUploaderFor(hubId, vehicleCode, weekId) {
+      const pData = getCurrentPeriodData();
+      const entry = pData.washEntries?.[`${hubId}|${vehicleCode}|${weekId}`];
+      const existingPhotos = entry?.photos || {};
+      collageDraftState = {
+        hubId, vehicleCode, weekId,
+        slots: {
+          before: existingPhotos.before || '',
+          process: existingPhotos.process || '',
+          after: existingPhotos.after || '',
+          receipt: existingPhotos.receipt || '',
+        },
+        generatedCollage: existingPhotos.collage || '',
+      };
+      const modal = document.getElementById('collageModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      renderCollageModalContent();
+    }
+
+    function closeCollageModal() {
+      document.getElementById('collageModal')?.classList.add('hidden');
+    }
+
+    function renderCollageModalContent() {
+      const hub = SEED_HUBS.find((h) => h.id === collageDraftState.hubId) || SEED_HUBS[0];
+      const veh = hub.vehicles.find((v) => v.code === collageDraftState.vehicleCode) || hub.vehicles[0];
+      const paidVendor = isPaidVendorHub(hub);
+
+      const titleEl = document.getElementById('collageModalTitle');
+      const subEl = document.getElementById('collageModalSub');
+      if (titleEl) titleEl.textContent = `Kolase Dokumentasi Cuci Armada — ${veh.code} (${veh.nopol})`;
+      if (subEl) subEl.textContent = `${hub.name} • ${collageDraftState.weekId} • Vendor: ${hub.vendorName} (${paidVendor ? 'Vendor Berbayar' : 'Internal'})`;
+
+      const slotDefs = [
+        { key: 'before', label: '1. Before', badge: 'Sebelum Cuci' },
+        { key: 'process', label: '2. Proses', badge: 'Saat Pencucian' },
+        { key: 'after', label: '3. After', badge: 'Setelah Cuci' },
+        { key: 'receipt', label: '4. Struk Bayar', badge: paidVendor ? 'Vendor' : 'Opsional' },
+      ];
+
+      const gridEl = document.getElementById('collageSlotsGrid');
+      if (gridEl) {
+        gridEl.innerHTML = slotDefs.map((s) => {
+          const dataUrl = collageDraftState.slots[s.key] || '';
+          return `
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-1 mb-2">
+                  <span class="text-xs font-bold text-slate-900">${s.label}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${s.badge}</span>
+                </div>
+                <div class="h-28 w-full rounded-lg bg-white border border-dashed border-slate-300 flex items-center justify-center overflow-hidden mb-2">
+                  ${dataUrl ? `<img src="${dataUrl}" alt="${s.label}" class="w-full h-full object-cover" />` : `<span class="text-[11px] text-slate-400">Belum ada gambar</span>`}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <label class="flex-1 text-center px-2 py-1.5 rounded-lg text-[11px] font-bold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer transition">
+                  Upload
+                  <input type="file" accept="image/*" class="hidden" onchange="onCollageSlotFileChange('${s.key}', this)" />
+                </label>
+                ${dataUrl ? `<button type="button" onclick="clearCollageSlot('${s.key}')" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-100 hover:bg-rose-200 text-rose-700 cursor-pointer">Hapus</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const previewEl = document.getElementById('collageOutputPreview');
+      if (previewEl) {
+        previewEl.innerHTML = collageDraftState.generatedCollage
+          ? `<img src="${collageDraftState.generatedCollage}" alt="Hasil Kolase" class="max-h-72 w-auto mx-auto rounded-xl border border-slate-200 shadow-xs" />`
+          : `<div class="py-10 text-center text-xs text-slate-400">Klik <strong>Buat Kolase Otomatis</strong> untuk menggabungkan gambar yang diunggah.</div>`;
+      }
+    }
+
+    function onCollageSlotFileChange(slotKey, inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 800;
+          const ratio = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * ratio));
+          canvas.height = Math.max(1, Math.round(img.height * ratio));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          collageDraftState.slots[slotKey] = canvas.toDataURL('image/jpeg', 0.8);
+          generateAutoCollageCanvas();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearCollageSlot(slotKey) {
+      collageDraftState.slots[slotKey] = '';
+      generateAutoCollageCanvas();
+    }
+
+    function generateAutoCollageCanvas() {
+      const hub = SEED_HUBS.find((h) => h.id === collageDraftState.hubId) || SEED_HUBS[0];
+      const veh = hub.vehicles.find((v) => v.code === collageDraftState.vehicleCode) || hub.vehicles[0];
+      const pLabel = MONTH_NAMES_ID[appState.activePeriod] || appState.activePeriod;
+      const items = [
+        { key: 'before', title: '1. BEFORE' },
+        { key: 'process', title: '2. PROSES' },
+        { key: 'after', title: '3. AFTER' },
+        { key: 'receipt', title: '4. STRUK BAYAR' },
+      ];
+
+      const tileW = 600;
+      const tileH = 420;
+      const headerH = 74;
+      const pad = 16;
+      const canvas = document.createElement('canvas');
+      canvas.width = tileW * 2 + pad * 3;
+      canvas.height = headerH + tileH * 2 + pad * 3;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px Inter, sans-serif';
+      ctx.fillText(`KOLASE CUCI ARMADA — ${veh.code} (${veh.nopol}) • ${hub.name}`, pad, 34);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillText(`Periode: ${pLabel} | ${collageDraftState.weekId} | Vendor: ${hub.vendorName}`, pad, 58);
+
+      const drawNext = (index) => {
+        if (index >= items.length) {
+          collageDraftState.generatedCollage = canvas.toDataURL('image/jpeg', 0.82);
+          renderCollageModalContent();
+          return;
+        }
+        const col = index % 2;
+        const row = Math.floor(index / 2);
+        const x = pad + col * (tileW + pad);
+        const y = headerH + pad + row * (tileH + pad);
+        const item = items[index];
+        const dataUrl = collageDraftState.slots[item.key];
+
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x, y, tileW, tileH);
+
+        if (dataUrl) {
+          const img = new Image();
+          img.onload = () => {
+            const imgAreaH = tileH - 42;
+            const scale = Math.min(tileW / img.width, imgAreaH / img.height);
+            const dw = img.width * scale;
+            const dh = img.height * scale;
+            ctx.drawImage(img, x + (tileW - dw) / 2, y + 36 + (imgAreaH - dh) / 2, dw, dh);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(x, y, tileW, 36);
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 15px Inter, sans-serif';
+            ctx.fillText(item.title, x + 12, y + 23);
+            drawNext(index + 1);
+          };
+          img.src = dataUrl;
+        } else {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(x, y, tileW, 36);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = 'bold 15px Inter, sans-serif';
+          ctx.fillText(`${item.title} (Kosong)`, x + 12, y + 23);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '16px Inter, sans-serif';
+          ctx.fillText('Tidak ada foto diunggah', x + tileW / 2 - 90, y + tileH / 2 + 10);
+          drawNext(index + 1);
+        }
+      };
+
+      drawNext(0);
+    }
+
+    function saveCollageToEntry() {
+      if (!collageDraftState.generatedCollage) generateAutoCollageCanvas();
+      const pData = getCurrentPeriodData();
+      const hub = SEED_HUBS.find((h) => h.id === collageDraftState.hubId);
+      const veh = hub?.vehicles.find((v) => v.code === collageDraftState.vehicleCode);
+      const wk = WEEKS_META.find((w) => w.id === collageDraftState.weekId) || WEEKS_META[0];
+      const key = `${collageDraftState.hubId}|${collageDraftState.vehicleCode}|${collageDraftState.weekId}`;
+
+      if (!pData.washEntries[key]) {
+        pData.washEntries[key] = {
+          scheduled: true, done: true,
+          date: `${appState.activePeriod}-${String(wk.days[0]).padStart(2, '0')}`,
+          vendorOrLocation: hub?.vendorName || '', cost: estimateWashPrice(hub, veh?.type),
+          notes: '', photos: {},
+        };
+      }
+      pData.washEntries[key].photos = {
+        before: collageDraftState.slots.before || '',
+        process: collageDraftState.slots.process || '',
+        after: collageDraftState.slots.after || '',
+        receipt: collageDraftState.slots.receipt || '',
+        collage: collageDraftState.generatedCollage || '',
+      };
+
+      saveStore(appState);
+      closeCollageModal();
+      renderAll();
+      showToast(`Kolase foto ${collageDraftState.vehicleCode} tersimpan.`);
+    }
+
+    function downloadCurrentCollage() {
+      if (!collageDraftState.generatedCollage) generateAutoCollageCanvas();
+      const link = document.createElement('a');
+      link.href = collageDraftState.generatedCollage;
+      link.download = `Kolase_${collageDraftState.vehicleCode}_${collageDraftState.weekId}_${appState.activePeriod}.jpg`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('File kolase diunduh.');
+    }
+
+    function openEvidenceModalForWash(hubId, vehicleCode, weekId) {
+      const entry = getCurrentPeriodData().washEntries?.[`${hubId}|${vehicleCode}|${weekId}`];
+      const src = entry?.photos?.collage || entry?.photos?.after || entry?.photos?.before || '';
+      if (!src) {
+        showToast('Belum ada gambar dokumentasi.', true);
+        return;
+      }
+      openLightboxModal(src, `Dokumentasi Cuci Armada — ${vehicleCode} (${weekId})`);
+    }
+
+    function openLightboxModal(imgSrc, captionText) {
+      const modal = document.getElementById('lightboxModal');
+      const imgEl = document.getElementById('lightboxImg');
+      const capEl = document.getElementById('lightboxCaption');
+      if (!modal || !imgEl) return;
+      imgEl.src = imgSrc;
+      if (capEl) capEl.textContent = captionText || 'Pratinjau Dokumentasi';
+      modal.classList.remove('hidden');
+    }
+
+    function closeLightboxModal() {
+      document.getElementById('lightboxModal')?.classList.add('hidden');
+    }
+
+    function exportCurrentPeriodCsv() {
+      const analytics = computePeriodAnalytics();
+      const rows = [
+        ['NO', 'HUB', 'ASSET_SUMMARY', 'UNIT_SEED', 'CUCI_ACTUAL', 'CUCI_SCHED', 'CUCI_PCT', 'CEK_BOCOR_ACTUAL', 'CEK_BOCOR_SCHED', 'CEK_BOCOR_PCT', 'PROGRES_GABUNGAN_PCT', 'BIAYA_CUCI'],
+      ];
+      analytics.hubRows.forEach((r) => {
+        rows.push([
+          r.hub.no, `"${r.hub.name}"`, r.assetCount, r.unitCount,
+          r.totalWashActual, r.totalWashSched, r.washPct.toFixed(1) + '%',
+          r.totalLeakActual, r.totalLeakSched, r.leakPct.toFixed(1) + '%',
+          r.combinedProgressPct.toFixed(1) + '%', r.totalWashCost,
+        ]);
+      });
+      const blob = new Blob([rows.map((e) => e.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Report_Cuci_Armada_${appState.activePeriod}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Report CSV berhasil diunduh.');
+    }
+
+    function exportCurrentPeriodJson() {
+      const blob = new Blob([JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        activePeriod: appState.activePeriod,
+        selectedHariH: appState.selectedHariH,
+        periodData: getCurrentPeriodData(),
+      }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Backup_Cuci_Armada_${appState.activePeriod}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON berhasil diunduh.');
+    }
+
+    function resetSeedData() {
+      const fresh = createDefaultStore();
+      fresh.activeTab = appState.activeTab;
+      fresh.activePeriod = appState.activePeriod;
+      appState = fresh;
+      saveStore(appState);
+      renderAll();
+      showToast('Data dikembalikan ke pengaturan awal.');
+    }
+
+    function getSavedGasUrl() {
+      try {
+        return (localStorage.getItem(GAS_URL_STORAGE_KEY) || '').trim();
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function updateSyncIndicatorText(customText) {
+      const statusEl = document.getElementById('sheetSyncStatusText');
+      if (!statusEl) return;
+      if (customText) {
+        statusEl.textContent = customText;
+        return;
+      }
+      const url = getSavedGasUrl();
+      statusEl.textContent = url
+        ? 'Sinkronisasi Otomatis Aktif (setiap perubahan dikirim)'
+        : 'Belum disinkronkan (masukkan URL berakhiran /exec)';
+    }
+
+    function scheduleAutoSyncToGoogleSheet() {
+      const url = getSavedGasUrl();
+      if (!url) return;
+      clearTimeout(autoSyncTimer);
+      updateSyncIndicatorText('Menunggu pengiriman otomatis...');
+      autoSyncTimer = setTimeout(() => {
+        sendPeriodDataToGoogleSheet({ silent: true });
+      }, 900);
+    }
+
+    function toggleSheetSyncPanel() {
+      const panel = document.getElementById('sheetSyncPanel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+      const input = document.getElementById('gasWebhookUrlInput');
+      if (input && !panel.classList.contains('hidden')) {
+        input.value = getSavedGasUrl();
+      }
+    }
+
+    function saveGasWebhookUrl() {
+      const input = document.getElementById('gasWebhookUrlInput');
+      const url = (input?.value || '').trim();
+      if (url && !url.startsWith('https://script.google.com/')) {
+        showToast('Pastikan URL diawali dengan https://script.google.com/', true);
+        return;
+      }
+      try {
+        localStorage.setItem(GAS_URL_STORAGE_KEY, url);
+        updateSyncIndicatorText();
+        showToast(url ? 'URL tersimpan & auto-sync aktif.' : 'URL Google Apps Script dikosongkan.');
+        if (url) {
+          sendPeriodDataToGoogleSheet({ silent: true });
+        }
+      } catch (err) {
+        showToast('Gagal menyimpan URL webhook.', true);
+      }
+    }
+
+    function buildGoogleSheetPayload() {
+      const pData = getCurrentPeriodData();
+      const analytics = computePeriodAnalytics();
+      const periodLabel = MONTH_NAMES_ID[appState.activePeriod] || appState.activePeriod;
+
+      const summaryRows = analytics.hubRows.map((r) => ({
+        no: r.hub.no,
+        hub: r.hub.name,
+        asset: r.assetCount,
+        unit: r.unitCount,
+        cuciActual: r.totalWashActual,
+        cuciSchedule: r.totalWashSched,
+        cuciPct: Number(r.washPct.toFixed(1)),
+        bocorActual: r.totalLeakActual,
+        bocorSchedule: r.totalLeakSched,
+        bocorPct: Number(r.leakPct.toFixed(1)),
+        gcHariHChecked: r.gcCheckedUpToHariH,
+        gcHariHTarget: r.gcTargetUpToHariH,
+        progresGabunganPct: Number(r.combinedProgressPct.toFixed(1)),
+        biayaCuci: r.hubWashCost,
+      }));
+
+      const washRows = [];
+      SEED_HUBS.forEach((hub) => {
+        hub.vehicles.forEach((veh) => {
+          const vWash = getVehicleMonthlyWashInfo(pData.washEntries || {}, hub.id, veh.code);
+          washRows.push({
+            hub: hub.name,
+            vendor: hub.vendorName,
+            kodeArmada: veh.code,
+            nopol: veh.nopol,
+            tipe: veh.type,
+            selesai1xBulan: vWash.completedOnce ? 'YA' : 'BELUM',
+            tanggal: vWash.activeEntry?.date || '',
+            biaya: vWash.totalCost,
+            adaKolaseFoto: vWash.hasCollage ? 'ADA' : 'BELUM',
+          });
+        });
+      });
+
+      const leakRows = (pData.leakChecks || []).map((rec) => {
+        const hubObj = SEED_HUBS.find((h) => h.id === rec.hubId);
+        return {
+          hub: hubObj?.name || rec.hubId,
+          bulan: rec.bulan || periodLabel,
+          tanggal: rec.date || '',
+          kodeArmada: rec.vehicleCode || '',
+          nopol: rec.nopol || '',
+          jenisKendaraan: rec.vehicleType || '',
+          status: rec.status || '',
+          keterangan: rec.notes || '',
+          followUp: rec.followUp || '',
+          statusFu: rec.fuStatus || '',
+          adaFoto: rec.photoUrl ? 'ADA' : 'TIDAK',
+        };
+      });
+
+      return {
+        periodKey: appState.activePeriod,
+        periodLabel,
+        selectedHariH: analytics.hariH,
+        exportedAt: new Date().toISOString(),
+        summaryRows,
+        washRows,
+        leakRows,
+      };
+    }
+
+    async function sendPeriodDataToGoogleSheet(options = {}) {
+      const silent = Boolean(options && options.silent);
+      const input = document.getElementById('gasWebhookUrlInput');
+      const url = ((input?.value || '').trim() || getSavedGasUrl()).trim();
+      if (!url) {
+        if (!silent) {
+          showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', true);
+        }
+        return;
+      }
+
+      const btn = document.getElementById('btnSendToGoogleSheet');
+      const statusEl = document.getElementById('sheetSyncStatusText');
+      if (btn) btn.disabled = true;
+      if (statusEl) statusEl.textContent = 'Menyinkronkan ke Google Sheet...';
+
+      try {
+        const payload = buildGoogleSheetPayload();
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+        });
+        const nowTime = new Date().toLocaleTimeString('id-ID');
+        if (statusEl) statusEl.textContent = `Auto-Sync Aktif • Terkirim ${nowTime} (${payload.periodLabel})`;
+        if (!silent) {
+          showToast(`Data ${payload.periodLabel} dikirim ke Google Spreadsheet.`);
+        }
+      } catch (err) {
+        console.error('Gagal kirim ke Google Sheet:', err);
+        if (statusEl) statusEl.textContent = 'Gagal auto-sync • Klik Kirim Data Bulan Ini';
+        if (!silent) {
+          showToast('Gagal mengirim data ke Google Spreadsheet.', true);
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function setActiveTab(tabName) {
+      const validTabs = ['summary', 'input', 'schedule', 'hubs'];
+      appState.activeTab = validTabs.includes(tabName) ? tabName : 'summary';
+      saveStore(appState);
+      renderAll();
+    }
+
+    function renderAll() {
+      try {
+        const fallbackAlert = document.getElementById('appFallbackAlert');
+        if (fallbackAlert) fallbackAlert.classList.add('hidden');
+
+        const pLabel = MONTH_NAMES_ID[appState.activePeriod] || appState.activePeriod;
+        const footerLabel = document.getElementById('footerPeriodLabel');
+        if (footerLabel) footerLabel.textContent = pLabel;
+
+        const monthSelect = document.getElementById('periodMonth');
+        if (monthSelect && monthSelect.value !== appState.activePeriod) {
+          monthSelect.value = appState.activePeriod;
+        }
+
+        const hariH = Number(appState.selectedHariH || 1);
+        const hariHCode = DAY_CODES_DEC_2026[hariH - 1] || 'SL';
+        const globalHariHSelect = document.getElementById('globalHariHSelect');
+        if (globalHariHSelect && Number(globalHariHSelect.value) !== hariH) {
+          globalHariHSelect.value = String(hariH);
+        }
+        const globalHariHBadge = document.getElementById('globalHariHBadge');
+        if (globalHariHBadge) {
+          globalHariHBadge.textContent = `Hari H Aktif: Tgl ${hariH} (${hariHCode})`;
+        }
+
+        const validTabs = ['summary', 'input', 'schedule', 'hubs'];
+        const currentTab = validTabs.includes(appState.activeTab) ? appState.activeTab : 'summary';
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const isActive = btn.dataset.tab === currentTab;
+          btn.classList.toggle('bg-blue-600', isActive);
+          btn.classList.toggle('text-white', isActive);
+          btn.classList.toggle('shadow-sm', isActive);
+          btn.classList.toggle('text-slate-300', !isActive);
+          btn.classList.toggle('hover:text-white', !isActive);
+          btn.classList.toggle('hover:bg-slate-800/80', !isActive);
+        });
+        document.querySelectorAll('.tab-view').forEach((view) => {
+          view.classList.toggle('hidden', view.id !== `view-${currentTab}`);
+        });
+
+        const analytics = computePeriodAnalytics();
+        renderKpiStrip(analytics);
+        renderSummaryTab(analytics);
+        renderInputTab();
+        renderScheduleTab();
+        renderHubDetailTab(analytics);
+      } catch (err) {
+        console.error('Error renderAll:', err);
+        const fallbackAlert = document.getElementById('appFallbackAlert');
+        if (fallbackAlert) fallbackAlert.classList.remove('hidden');
+      }
+    }
+
+    function initApp() {
+      if (initApp._done) return;
+      initApp._done = true;
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+      });
+
+      document.getElementById('periodMonth')?.addEventListener('change', (e) => {
+        appState.activePeriod = e.target.value;
+        saveStore(appState);
+        renderAll();
+        showToast(`Periode diubah ke ${MONTH_NAMES_ID[e.target.value] || e.target.value}.`);
+      });
+
+      document.getElementById('globalHariHSelect')?.addEventListener('change', (e) => {
+        onSelectedHariHChange(e.target.value);
+      });
+
+      document.getElementById('btnExportCsv')?.addEventListener('click', exportCurrentPeriodCsv);
+      document.getElementById('btnExportJson')?.addEventListener('click', exportCurrentPeriodJson);
+      document.getElementById('btnResetSeed')?.addEventListener('click', resetSeedData);
+
+      const urlInput = document.getElementById('gasWebhookUrlInput');
+      if (urlInput) {
+        urlInput.value = getSavedGasUrl();
+      }
+      updateSyncIndicatorText();
+
+      renderAll();
+      if (getSavedGasUrl()) {
+        scheduleAutoSyncToGoogleSheet();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
