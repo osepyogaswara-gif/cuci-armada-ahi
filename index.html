@@ -496,6 +496,7 @@
     const PAID_VENDOR_KEYWORDS = ['MOTOR', 'STEAM', 'CARWASH', 'DJ WORKS', 'BANTENG', 'KANCIL'];
     const STORAGE_KEY = 'AHI_CUCI_ARMADA_STORE_V1';
     const GAS_URL_STORAGE_KEY = 'AHI_CUCI_ARMADA_GAS_WEBHOOK_URL';
+    const DEFAULT_GAS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbY41JZ688zsIAnv8r3gyVBBfx322GUiUpIkZ1RQbV_pGYVF39O-kKECPKIJyAbbdW1/exec';
 
     let inputFilterState = { hubId: 'ALL', weekId: 'ALL', searchQuery: '' };
     let scheduleHubFilter = 'ALL';
@@ -2091,9 +2092,10 @@
 
     function getSavedGasUrl() {
       try {
-        return (localStorage.getItem(GAS_URL_STORAGE_KEY) || '').trim();
+        const saved = (localStorage.getItem(GAS_URL_STORAGE_KEY) || '').trim();
+        return saved || DEFAULT_GAS_WEBHOOK_URL;
       } catch (err) {
-        return '';
+        return DEFAULT_GAS_WEBHOOK_URL;
       }
     }
 
@@ -2106,7 +2108,7 @@
       }
       const url = getSavedGasUrl();
       statusEl.textContent = url
-        ? 'Sinkronisasi Otomatis Aktif (setiap perubahan dikirim)'
+        ? 'Sinkronisasi Otomatis Aktif (URL Web App siap digunakan)'
         : 'Belum disinkronkan (masukkan URL berakhiran /exec)';
     }
 
