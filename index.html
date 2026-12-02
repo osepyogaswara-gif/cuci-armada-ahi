@@ -284,7 +284,9 @@
     let isUrlFieldUnlocked = false;
 
     // Kode Google Apps Script (Code.gs) untuk disalin ke Spreadsheet bila diperlukan
-    const EMBEDDED_APPS_SCRIPT_CODE = `function doGet(e) {
+    const EMBEDDED_APPS_SCRIPT_CODE = `const DRIVE_FOLDER_NAME = 'Dokumentasi_Cuci_Armada_AHI';
+
+function doGet(e) {
   return ContentService
     .createTextOutput(JSON.stringify({
       status: 'ok',
@@ -297,7 +299,7 @@
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
-    lock.waitLock(15000);
+    lock.waitLock(20000);
     if (!e || !e.postData || !e.postData.contents) {
       return jsonResponse_({ status: 'error', message: 'Payload POST kosong.' });
     }
@@ -306,6 +308,7 @@ function doPost(e) {
     const suffix = '_' + sanitizeSheetName_(data.periodKey || 'PERIODE');
     const exportedAt = data.exportedAt || new Date().toISOString();
     const selectedHariH = data.selectedHariH || 1;
+    const driveFolder = getOrCreateDriveFolder_(DRIVE_FOLDER_NAME, suffix.replace(/^_/, ''));
 
     const sumSheet = getOrCreateSheet_(ss, 'Summary' + suffix);
     sumSheet.clearContents();
@@ -330,13 +333,24 @@ function doPost(e) {
     washSheet.clearContents();
     washSheet.appendRow([
       'HUB', 'VENDOR', 'KODE_ARMADA', 'NOPOL', 'TIPE',
-      'SELESAI_1X_BULAN', 'TANGGAL', 'BIAYA', 'KOLASE_FOTO', 'WAKTU_SYNC'
+      'SELESAI_1X_BULAN', 'TANGGAL', 'BIAYA', 'KOLASE_FOTO', 'LINK_DRIVE_FOTO', 'WAKTU_SYNC'
     ]);
     (data.washRows || []).forEach((r) => {
+      let driveUrl = r.drivePhotoUrl || '';
+      if (r.photoBase64) {
+        const savedFile = saveBase64ImageToDrive_(
+          driveFolder,
+          r.photoBase64,
+          'Cuci_' + sanitizeFileName_(r.kodeArmada || 'UNIT') + '_' + sanitizeFileName_(r.nopol || '')
+        );
+        if (savedFile && savedFile.url) {
+          driveUrl = savedFile.url;
+        }
+      }
       washSheet.appendRow([
         r.hub ?? '', r.vendor ?? '', r.kodeArmada ?? '', r.nopol ?? '', r.tipe ?? '',
         r.selesai1xBulan ?? 'BELUM', r.tanggal ?? '', r.biaya ?? 0,
-        r.adaKolaseFoto ?? 'BELUM', exportedAt
+        driveUrl ? 'TERSIMPAN_DRIVE' : (r.adaKolaseFoto ?? 'BELUM'), driveUrl, exportedAt
       ]);
     });
 
@@ -344,13 +358,25 @@ function doPost(e) {
     leakSheet.clearContents();
     leakSheet.appendRow([
       'HUB', 'BULAN', 'TANGGAL', 'KODE_ARMADA', 'NOPOL', 'JENIS_KENDARAAN',
-      'STATUS', 'KETERANGAN', 'FOLLOW_UP', 'STATUS_FU', 'FOTO', 'WAKTU_SYNC'
+      'STATUS', 'KETERANGAN', 'FOLLOW_UP', 'STATUS_FU', 'FOTO', 'LINK_DRIVE_FOTO', 'WAKTU_SYNC'
     ]);
     (data.leakRows || []).forEach((r) => {
+      let driveUrl = r.drivePhotoUrl || '';
+      if (r.photoBase64) {
+        const savedFile = saveBase64ImageToDrive_(
+          driveFolder,
+          r.photoBase64,
+          'Bocor_' + sanitizeFileName_(r.kodeArmada || 'UNIT') + '_' + sanitizeFileName_(r.tanggal || '')
+        );
+        if (savedFile && savedFile.url) {
+          driveUrl = savedFile.url;
+        }
+      }
       leakSheet.appendRow([
         r.hub ?? '', r.bulan ?? '', r.tanggal ?? '', r.kodeArmada ?? '',
         r.nopol ?? '', r.jenisKendaraan ?? '', r.status ?? '', r.keterangan ?? '',
-        r.followUp ?? '', r.statusFu ?? '', r.adaFoto ?? 'TIDAK', exportedAt
+        r.followUp ?? '', r.statusFu ?? '',
+        driveUrl ? 'TERSIMPAN_DRIVE' : (r.adaFoto ?? 'TIDAK'), driveUrl, exportedAt
       ]);
     });
 
@@ -363,12 +389,35 @@ function doPost(e) {
       }
     });
 
-    return jsonResponse_({ status: 'ok', message: 'Sinkronisasi berhasil.' });
+    return jsonResponse_({ status: 'ok', message: 'Sinkronisasi & upload foto Drive berhasil.' });
   } catch (err) {
     return jsonResponse_({ status: 'error', message: String(err) });
   } finally {
     lock.releaseLock();
   }
+}
+
+function getOrCreateDriveFolder_(rootName, subName) {
+  const rootIter = DriveApp.getFoldersByName(rootName);
+  const rootFolder = rootIter.hasNext() ? rootIter.next() : DriveApp.createFolder(rootName);
+  if (!subName) return rootFolder;
+  const subIter = rootFolder.getFoldersByName(subName);
+  return subIter.hasNext() ? subIter.next() : rootFolder.createFolder(subName);
+}
+
+function saveBase64ImageToDrive_(folder, dataUrl, baseName) {
+  const match = String(dataUrl || '').match(/^data:(image\\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+  if (!match) return null;
+  const mimeType = match[1];
+  const ext = mimeType.indexOf('png') >= 0 ? 'png' : 'jpg';
+  const bytes = Utilities.base64Decode(match[2]);
+  const blob = Utilities.newBlob(bytes, mimeType, baseName + '.' + ext);
+  const file = folder.createFile(blob);
+  return { id: file.getId(), url: file.getUrl() };
+}
+
+function sanitizeFileName_(name) {
+  return String(name || 'FILE').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
 }
 
 function getOrCreateSheet_(ss, name) {
@@ -2348,6 +2397,7 @@ function jsonResponse_(obj) {
       SEED_HUBS.forEach((hub) => {
         hub.vehicles.forEach((veh) => {
           const vWash = getVehicleMonthlyWashInfo(pData.washEntries || {}, hub.id, veh.code);
+          const collageDataUrl = vWash.photos?.collage || '';
           washRows.push({
             hub: hub.name,
             vendor: hub.vendorName,
@@ -2358,12 +2408,15 @@ function jsonResponse_(obj) {
             tanggal: vWash.activeEntry?.date || '',
             biaya: vWash.totalCost,
             adaKolaseFoto: vWash.hasCollage ? 'ADA' : 'BELUM',
+            photoBase64: collageDataUrl.startsWith('data:image/') ? collageDataUrl : '',
+            drivePhotoUrl: '',
           });
         });
       });
 
       const leakRows = (pData.leakChecks || []).map((rec) => {
         const hubObj = SEED_HUBS.find((h) => h.id === rec.hubId);
+        const rawPhoto = rec.photoUrl || '';
         return {
           hub: hubObj?.name || rec.hubId,
           bulan: rec.bulan || periodLabel,
@@ -2375,7 +2428,9 @@ function jsonResponse_(obj) {
           keterangan: rec.notes || '',
           followUp: rec.followUp || '',
           statusFu: rec.fuStatus || '',
-          adaFoto: rec.photoUrl ? 'ADA' : 'TIDAK',
+          adaFoto: rawPhoto ? 'ADA' : 'TIDAK',
+          photoBase64: rawPhoto.startsWith('data:image/') ? rawPhoto : '',
+          drivePhotoUrl: '',
         };
       });
 
